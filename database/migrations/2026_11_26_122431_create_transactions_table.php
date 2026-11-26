@@ -12,12 +12,12 @@ return new class extends Migration {
     {
         Schema::create('transactions', function (Blueprint $table) {
             $table->id();
-            $table->string('invoice_code')->unique(); // Contoh: PB-20261126-001
-            $table->foreignId('user_id')->constrained(); // Crew yang input
-            $table->foreignId('channel_id')->constrained(); // Pilih Channel
-            $table->string('payment_method'); // Pilih Cara Bayar (Cash, QRIS, Debit, Transfer, App Merchant)
-            $table->decimal('total_amount', 12, 2)->default(0); // Total Omzet
-            $table->decimal('total_hpp', 12, 2)->default(0); // Total Modal Bahan Baku
+            $table->string('invoice_code')->unique();
+            $table->foreignId('user_id')->constrained();
+            $table->foreignId('channel_id')->constrained();
+            $table->foreignId('payment_method_id')->constrained(); // Relasi ke master payment_methods
+            $table->decimal('total_amount', 12, 2)->default(0);
+            $table->decimal('total_hpp', 12, 2)->default(0);
             $table->enum('status', ['diproses', 'selesai', 'dibatalkan'])->default('diproses');
             $table->text('notes')->nullable();
             $table->timestamps();
