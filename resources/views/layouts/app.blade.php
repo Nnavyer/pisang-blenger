@@ -80,7 +80,7 @@
                     <strong>Pengguna</strong>
                 </div>
             </a>
-            <a href="#" class="item" onclick="alert('Modul Menu & Resep Beloman')">
+            <a href="{{ route('menus.index') }}" class="item {{ request()->routeIs('menus.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="fast-food-outline"></ion-icon>
                     <strong>Menu</strong>
