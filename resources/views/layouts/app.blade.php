@@ -86,7 +86,7 @@
                     <strong>Menu</strong>
                 </div>
             </a>
-            <a href="#" class="item" onclick="alert('Modul Stok & Channel Beloman')">
+            <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*', 'stock-opnames.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="cube-outline"></ion-icon>
                     <strong>Bahan & Channel</strong>
@@ -106,7 +106,13 @@
                     <strong>Kasir POS</strong>
                 </div>
             </a>
-            <a href="#" class="item" onclick="alert('Modul Stock Opname Beloman')">
+            <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*') ? 'active' : '' }}">
+                <div class="col">
+                    <ion-icon name="cube-outline"></ion-icon>
+                    <strong>Bahan</strong>
+                </div>
+            </a>
+            <a href="{{ route('stock-opnames.create') }}" class="item {{ request()->routeIs('stock-opnames.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="clipboard-outline"></ion-icon>
                     <strong>Stock Opname</strong>

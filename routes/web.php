@@ -21,3 +21,6 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
     });
 });
+
+// Bahan Baku, Restock & Stock Opname (lihat routes/inventory.php)
+require __DIR__.'/inventory.php';
