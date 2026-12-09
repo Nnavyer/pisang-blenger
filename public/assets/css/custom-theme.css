@@ -1,0 +1,75 @@
+/* Tema Kuning Pisang Blenger - Override Finapp 2.2 */
+:root {
+    --pb-yellow: #F59E0B;       /* Kuning utama (Amber 500 - tidak silau) */
+    --pb-yellow-dark: #D97706;  /* Kuning gelap saat hover/aktif */
+    --pb-yellow-soft: #FEF3C7;  /* Kuning lembut untuk highlight */
+    --pb-dark: #1F2937;         /* Warna teks gelap agar kontras terbaca */
+}
+
+/* Header Atas */
+.appHeader.bg-primary {
+    background-color: var(--pb-yellow) !important;
+    border-bottom-color: var(--pb-yellow-dark) !important;
+    color: var(--pb-dark) !important;
+}
+
+.appHeader.bg-primary .pageTitle,
+.appHeader.bg-primary .headerButton,
+.appHeader.bg-primary ion-icon {
+    color: var(--pb-dark) !important;
+}
+
+/* Tombol Utama (.btn-primary) */
+.btn-primary {
+    background-color: var(--pb-yellow) !important;
+    border-color: var(--pb-yellow) !important;
+    color: var(--pb-dark) !important;
+    font-weight: 600;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+    background-color: var(--pb-yellow-dark) !important;
+    border-color: var(--pb-yellow-dark) !important;
+    color: #ffffff !important;
+}
+
+/* Teks & Badge Primary */
+.text-primary {
+    color: var(--pb-yellow-dark) !important;
+}
+
+.badge.bg-primary {
+    background-color: var(--pb-yellow) !important;
+    color: var(--pb-dark) !important;
+}
+
+/* Menu Navigasi Bawah yang Sedang Aktif */
+.appBottomMenu .item.active,
+.appBottomMenu .item.active ion-icon,
+.appBottomMenu .item.active strong {
+    color: var(--pb-yellow-dark) !important;
+}
+
+.appBottomMenu .item.active::before {
+    background-color: var(--pb-yellow) !important;
+}
+
+/* Aksen Latar Belakang di Halaman Dashboard (Wallet Card Section) */
+.wallet-card-section::before {
+    background: var(--pb-yellow) !important;
+}
+
+/* Tombol Ikon Bulat di Kartu Dashboard */
+.wallet-card .balance .right .button {
+    background: var(--pb-yellow-soft) !important;
+    color: var(--pb-yellow-dark) !important;
+}
+
+/* Focus Border pada Input Form */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--pb-yellow) !important;
+    box-shadow: 0 0 0 0.2rem rgba(245, 158, 11, 0.25) !important;
+}
