@@ -6,10 +6,7 @@ use App\Models\Ingredient;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-<<<<<<< HEAD
-=======
 use Illuminate\Support\Facades\DB;
->>>>>>> rafif
 
 class DashboardController extends Controller
 {
@@ -28,21 +25,6 @@ class DashboardController extends Controller
             ->get();
 
         if ($user->isOwner()) {
-<<<<<<< HEAD
-            $todaySales = Transaction::whereDate('created_at', $today)
-                ->where('status', 'selesai')
-                ->sum('total_amount');
-
-            $todayHpp = Transaction::whereDate('created_at', $today)
-                ->where('status', 'selesai')
-                ->sum('total_hpp');
-
-            $todayProfit = $todaySales - $todayHpp;
-            $totalUsers = User::count();
-
-            return view('dashboard.owner', compact(
-                'todaySales', 'todayHpp', 'todayProfit', 'totalUsers', 'lowStocks', 'recentTransactions'
-=======
             $todayTrx = Transaction::whereDate('created_at', $today)
                 ->where('status', 'selesai');
 
@@ -73,7 +55,6 @@ class DashboardController extends Controller
             return view('dashboard.owner', compact(
                 'todayOmzet', 'todaySales', 'todayHpp', 'todayProfit', 'todayCount',
                 'totalUsers', 'lowStocks', 'recentTransactions', 'hours', 'orderCounts'
->>>>>>> rafif
             ));
         }
 

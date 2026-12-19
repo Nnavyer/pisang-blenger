@@ -2,9 +2,6 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-<<<<<<< HEAD
-use App\Http\Controllers\UserController;
-=======
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
@@ -12,7 +9,6 @@ use App\Http\Controllers\ChannelPaymentController;
 use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\MenuController;
->>>>>>> rafif
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
@@ -25,8 +21,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-<<<<<<< HEAD
-=======
     
     // Transaksi Kasir & Riwayat
     Route::get('/pos', [TransactionController::class, 'create'])->name('pos.create');
@@ -41,18 +35,10 @@ Route::middleware('auth')->group(function () {
 
     // Stock Opname: Owner + Crew
     Route::resource('stock-opnames', StockOpnameController::class)->only(['index', 'create', 'store']);
->>>>>>> rafif
 
     // Area khusus Owner (Admin)
     Route::middleware('role:owner')->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
-<<<<<<< HEAD
-    });
-});
-
-// Bahan Baku, Restock & Stock Opname (lihat routes/inventory.php)
-require __DIR__.'/inventory.php';
-=======
 
         // Master Channel & Metode Pembayaran (Khusus Owner)
         Route::get('/master-channel-payment', [ChannelPaymentController::class, 'index'])->name('master.channel-payment.index');
@@ -78,4 +64,3 @@ require __DIR__.'/inventory.php';
         Route::get('/reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
     });
 });
->>>>>>> rafif
