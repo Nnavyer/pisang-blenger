@@ -6,6 +6,7 @@ use App\Models\Channel;
 use App\Models\Menu;
 use App\Models\PaymentMethod;
 use App\Models\Transaction;
+use App\Support\Qty;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,63 +15,63 @@ use Illuminate\Support\Str;
 class TransactionController extends Controller
 {
     public function index(Request $request)
-{
-    $query = Transaction::with(['channel', 'paymentMethod', 'user', 'details.menu']);
+    {
+        $query = Transaction::with(['channel', 'paymentMethod', 'user', 'details.menu']);
 
-    if (!auth()->user()->isOwner()) {
-        $query->whereDate('created_at', today());
-    }
+        if (!auth()->user()->isOwner()) {
+            $query->whereDate('created_at', today());
+        }
 
-    // 1. Search (Kode Invoice atau Nama Menu)
-    if ($request->filled('search')) {
-        $search = $request->search;
-        $query->where(function ($q) use ($search) {
-            $q->where('invoice_code', 'like', "%{$search}%")
-              ->orWhereHas('details.menu', function ($qMenu) use ($search) {
-                  $qMenu->where('name', 'like', "%{$search}%");
-              });
-        });
-    }
+        // 1. Search (Kode Invoice atau Nama Menu)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('invoice_code', 'like', "%{$search}%")
+                  ->orWhereHas('details.menu', function ($qMenu) use ($search) {
+                      $qMenu->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
 
-    // 2. Filter (Channel, Metode Bayar, Tanggal, Status)
-    if ($request->filled('channel_id')) {
-        $query->where('channel_id', $request->channel_id);
-    }
-    if ($request->filled('payment_method_id')) {
-        $query->where('payment_method_id', $request->payment_method_id);
-    }
-    if ($request->filled('status')) {
-        $query->where('status', $request->status);
-    }
-    if ($request->filled('start_date')) {
-        $query->whereDate('created_at', '>=', $request->start_date);
-    }
-    if ($request->filled('end_date')) {
-        $query->whereDate('created_at', '<=', $request->end_date);
-    }
+        // 2. Filter (Channel, Metode Bayar, Tanggal, Status)
+        if ($request->filled('channel_id')) {
+            $query->where('channel_id', $request->channel_id);
+        }
+        if ($request->filled('payment_method_id')) {
+            $query->where('payment_method_id', $request->payment_method_id);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->end_date);
+        }
 
-    // 3. Sorting
-    switch ($request->sort) {
-        case 'oldest':
-            $query->oldest();
-            break;
-        case 'highest':
-            $query->orderByDesc('total_amount');
-            break;
-        case 'lowest':
-            $query->orderBy('total_amount');
-            break;
-        default:
-            $query->latest();
-            break;
+        // 3. Sorting
+        switch ($request->sort) {
+            case 'oldest':
+                $query->oldest();
+                break;
+            case 'highest':
+                $query->orderByDesc('total_amount');
+                break;
+            case 'lowest':
+                $query->orderBy('total_amount');
+                break;
+            default:
+                $query->latest();
+                break;
+        }
+
+        $transactions = $query->paginate(15)->withQueryString();
+        $channels = Channel::where('is_active', true)->get();
+        $paymentMethods = PaymentMethod::where('is_active', true)->get();
+
+        return view('pos.index', compact('transactions', 'channels', 'paymentMethods'));
     }
-
-    $transactions = $query->paginate(15)->withQueryString();
-    $channels = Channel::where('is_active', true)->get();
-    $paymentMethods = PaymentMethod::where('is_active', true)->get();
-
-    return view('pos.index', compact('transactions', 'channels', 'paymentMethods'));
-}
 
     public function create()
     {
@@ -108,7 +109,8 @@ class TransactionController extends Controller
                     foreach ($menu->ingredients as $ingredient) {
                         $needed = $ingredient->pivot->quantity_needed * $qty;
                         if ($ingredient->stock < $needed) {
-                            throw new \Exception("Stok {$ingredient->name} kurang (sisa {$ingredient->stock} {$ingredient->unit}) untuk {$menu->name}.");
+                            $sisa = Qty::format($ingredient->stock);
+                            throw new \Exception("Stok {$ingredient->name} kurang (sisa {$sisa} {$ingredient->unit}) untuk {$menu->name}.");
                         }
                     }
 
