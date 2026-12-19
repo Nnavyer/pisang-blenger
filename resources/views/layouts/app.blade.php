@@ -80,7 +80,11 @@
                     <strong>Pengguna</strong>
                 </div>
             </a>
+<<<<<<< HEAD
             <a href="#" class="item" onclick="alert('Modul Menu & Resep Beloman')">
+=======
+            <a href="{{ route('menus.index') }}" class="item {{ request()->routeIs('menus.*') ? 'active' : '' }}">
+>>>>>>> rafif
                 <div class="col">
                     <ion-icon name="fast-food-outline"></ion-icon>
                     <strong>Menu</strong>
@@ -92,7 +96,17 @@
                     <strong>Bahan & Channel</strong>
                 </div>
             </a>
+<<<<<<< HEAD
             <a href="#" class="item" onclick="alert('Modul Laporan & Export Beloman')">
+=======
+            <a href="{{ route('master.channel-payment.index') }}" class="item {{ request()->routeIs('master.channel-payment.*') ? 'active' : '' }}">
+                <div class="col">
+                    <ion-icon name="options-outline"></ion-icon>
+                    <strong>Channel & Bayar</strong>
+                </div>
+            </a>
+            <a href="{{ route('reports.index') }}" class="item {{ request()->routeIs('reports.*') ? 'active' : '' }}">
+>>>>>>> rafif
                 <div class="col">
                     <ion-icon name="document-text-outline"></ion-icon>
                     <strong>Laporan</strong>
@@ -100,12 +114,25 @@
             </a>
         @else
             {{-- Menu Khusus Crew Outlet --}}
+<<<<<<< HEAD
             <a href="#" class="item" onclick="alert('Modul Kasir POS Beloman')">
+=======
+            <a href="{{ route('pos.create') }}" class="item {{ request()->routeIs('pos.*') ? 'active' : '' }}">
+>>>>>>> rafif
                 <div class="col">
                     <ion-icon name="cart-outline"></ion-icon>
                     <strong>Kasir POS</strong>
                 </div>
             </a>
+<<<<<<< HEAD
+=======
+            <a href="{{ route('transactions.index') }}" class="item {{ request()->routeIs('transactions.*') ? 'active' : '' }}">
+                <div class="col">
+                    <ion-icon name="receipt-outline"></ion-icon>
+                    <strong>Antrean</strong>
+                </div>
+            </a>
+>>>>>>> rafif
             <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="cube-outline"></ion-icon>

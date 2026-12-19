@@ -7,6 +7,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+<<<<<<< HEAD
+=======
+        "barryvdh/laravel-dompdf": "^3.1",
+>>>>>>> rafif
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0"
     },
