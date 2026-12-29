@@ -89,9 +89,14 @@
             <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*', 'stock-opnames.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="cube-outline"></ion-icon>
-                    <strong>Bahan & Channel</strong>
+                    <strong>Bahan Baku</strong>
                 </div>
             </a>
+            <a href="{{ route('outlets.index') }}" class="item {{ request()->routeIs('outlets.*') ? 'active' : '' }}">
+                <div class="col">
+                    <ion-icon name="storefront-outline"></ion-icon>
+                    <strong>Outlet</strong>
+                </div>
             <a href="{{ route('master.channel-payment.index') }}" class="item {{ request()->routeIs('master.channel-payment.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="options-outline"></ion-icon>

@@ -23,6 +23,19 @@
     </div>
 
     <div class="form-group basic">
+        <label class="label">Jenis Bahan</label>
+        <select name="type" class="form-select" required>
+            <option value="utama" {{ old('type', $ingredient->type ?? 'utama') === 'utama' ? 'selected' : '' }}>
+                Bahan Utama
+            </option>
+            <option value="pelengkap" {{ old('type', $ingredient->type) === 'pelengkap' ? 'selected' : '' }}>
+                Bahan Pelengkap
+            </option>
+        </select>
+        <small class="text-muted">Bahan utama tidak dapat dihapus dari sistem.</small>
+    </div>
+
+    <div class="form-group basic">
         <label class="label">Satuan</label>
         <select name="unit" class="form-select" required>
             @foreach ($units as $unit)
@@ -57,6 +70,13 @@
         <input type="number" name="cost_per_unit" class="form-control" step="0.01" min="0"
             value="{{ old('cost_per_unit', $ingredient->cost_per_unit) }}" required>
         <small class="text-muted">Dipakai untuk menghitung HPP menu.</small>
+    </div>
+
+    <div class="form-group basic">
+        <label class="label">Tanggal Kedaluwarsa (Opsional)</label>
+        <input type="date" name="expired_date" class="form-control"
+            value="{{ old('expired_date', $ingredient->expired_date?->format('Y-m-d')) }}">
+        <small class="text-muted">Akan ditandai merah otomatis jika sisa ≤ 7 hari.</small>
     </div>
 
     <div class="mt-3">

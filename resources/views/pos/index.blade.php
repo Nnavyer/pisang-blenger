@@ -11,10 +11,11 @@
 
 @section('content')
 <div class="section mb-5 pb-4">
-
+    
+{{-- 
     <a href="{{ route('pos.create') }}" class="btn btn-primary btn-block mb-2">
         + Input Pesanan Kasir Baru
-    </a>
+    </a> --}}
 
     <!-- Search, Filter & Sorting -->
     <form method="GET" action="{{ route('transactions.index') }}" class="card mb-2">
@@ -82,6 +83,9 @@
                             <div class="text-muted small">
                                 {{ $trx->created_at->format('d M Y, H:i') }} • {{ $trx->channel->name }} ({{ $trx->paymentMethod->name }})
                             </div>
+                            <div class="text-muted small">
+                                Kasir: <strong>{{ $trx->cashier_name ?? $trx->user?->name ?? '-' }}</strong> • {{ $trx->outlet_name ?? '-' }}
+                            </div>
                         </div>
                         <div>
                             @if($trx->status === 'diproses')
@@ -103,7 +107,7 @@
                         @endforeach
                     </ul>
 
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div>
                             <span class="text-muted small">Total:</span>
                             <strong class="text-primary">Rp {{ number_format($trx->total_amount, 0, ',', '.') }}</strong>
@@ -115,8 +119,11 @@
                             @endif
                         </div>
 
-                        @if($trx->status === 'diproses')
-                            <div class="d-flex gap-1">
+                        <div class="d-flex gap-1 align-items-center">
+                            <a href="{{ route('transactions.receipt', $trx) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <ion-icon name="print-outline"></ion-icon> Struk
+                            </a>
+                            @if($trx->status === 'diproses')
                                 <form action="{{ route('transactions.updateStatus', $trx) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
@@ -129,8 +136,8 @@
                                     <input type="hidden" name="status" value="dibatalkan">
                                     <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Batalkan pesanan? Stok akan dikembalikan.')">Batalkan</button>
                                 </form>
-                            </div>
-                        @endif
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>

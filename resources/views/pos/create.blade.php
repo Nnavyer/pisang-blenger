@@ -21,7 +21,7 @@
     <form action="{{ route('pos.store') }}" method="POST" id="posForm">
         @csrf
 
-        <!-- 1. Channel & Metode Pembayaran -->
+        <!-- 1. Detail Order: Kasir, Outlet, Channel & Metode Pembayaran -->
         <div class="section-heading">
             <h2 class="title">Detail Order</h2>
             <a href="{{ route('transactions.index') }}" class="link">Lihat Antrean</a>
@@ -30,10 +30,33 @@
             <div class="card-body">
                 <div class="form-group basic">
                     <div class="input-wrapper">
+                        <label class="label" for="cashier_name">Nama Kasir yang Melayani</label>
+                        <input type="text" class="form-control" name="cashier_name" id="cashier_name"
+                               value="{{ old('cashier_name', auth()->user()->name) }}"
+                               placeholder="Masukkan nama kasir..." required>
+                    </div>
+                </div>
+
+                <div class="form-group basic">
+                    <div class="input-wrapper">
+                        <label class="label" for="outlet_name">Outlet</label>
+                        <select class="form-control custom-select" name="outlet_name" id="outlet_name" required>
+                            <option value="" disabled {{ old('outlet_name') ? '' : 'selected' }}>-- Pilih Outlet --</option>
+                            @foreach($outlets as $outlet)
+                                <option value="{{ $outlet->name }}" {{ old('outlet_name') == $outlet->name ? 'selected' : '' }}>
+                                    {{ $outlet->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group basic">
+                    <div class="input-wrapper">
                         <label class="label" for="channel_id">Channel Penjualan</label>
                         <select class="form-control custom-select" name="channel_id" id="channel_id" required>
                             @foreach($channels as $channel)
-                                <option value="{{ $channel->id }}">
+                                <option value="{{ $channel->id }}" {{ old('channel_id') == $channel->id ? 'selected' : '' }}>
                                     {{ $channel->name }} ({{ strtoupper($channel->type) }})
                                 </option>
                             @endforeach
@@ -46,7 +69,9 @@
                         <label class="label" for="payment_method_id">Metode Pembayaran</label>
                         <select class="form-control custom-select" name="payment_method_id" id="payment_method_id" required>
                             @foreach($paymentMethods as $method)
-                                <option value="{{ $method->id }}">{{ $method->name }}</option>
+                                <option value="{{ $method->id }}" {{ old('payment_method_id') == $method->id ? 'selected' : '' }}>
+                                    {{ $method->name }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -55,7 +80,9 @@
                 <div class="form-group basic">
                     <div class="input-wrapper">
                         <label class="label" for="notes">Catatan Pesanan (Opsional)</label>
-                        <input type="text" class="form-control" name="notes" id="notes" placeholder="Contoh: Ekstra keju, pisah saus...">
+                        <input type="text" class="form-control" name="notes" id="notes"
+                               value="{{ old('notes') }}"
+                               placeholder="Contoh: Ekstra keju, pisah saus...">
                     </div>
                 </div>
             </div>

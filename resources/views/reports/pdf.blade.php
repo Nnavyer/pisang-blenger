@@ -4,14 +4,15 @@
     <meta charset="utf-8">
     <title>Laporan Penjualan Pisang Blenger</title>
     <style>
-        body { font-family: sans-serif; font-size: 12px; color: #333; }
+        body { font-family: sans-serif; font-size: 11px; color: #333; }
         h2 { margin-bottom: 4px; }
         .subtitle { color: #666; margin-bottom: 16px; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-        th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+        th, td { border: 1px solid #ccc; padding: 5px 6px; text-align: left; }
         th { background-color: #f2f2f2; }
         .text-right { text-align: right; }
         .summary-box { background: #f9f9f9; padding: 10px; border: 1px solid #ddd; margin-bottom: 16px; }
+        .small-text { font-size: 10px; color: #555; }
     </style>
 </head>
 <body>
@@ -31,6 +32,7 @@
             <tr>
                 <th>Invoice</th>
                 <th>Waktu</th>
+                <th>Kasir & Outlet</th>
                 <th>Channel</th>
                 <th>Bayar</th>
                 <th class="text-right">Omzet</th>
@@ -39,17 +41,25 @@
             </tr>
         </thead>
         <tbody>
-            @foreach($transactions as $trx)
+            @forelse($transactions as $trx)
                 <tr>
                     <td>{{ $trx->invoice_code }}</td>
                     <td>{{ $trx->created_at->format('d/m/Y H:i') }}</td>
+                    <td>
+                        <strong>{{ $trx->cashier_name ?? $trx->user?->name ?? '-' }}</strong><br>
+                        <span class="small-text">{{ $trx->outlet_name ?? '-' }}</span>
+                    </td>
                     <td>{{ $trx->channel->name }}</td>
                     <td>{{ $trx->paymentMethod->name }}</td>
                     <td class="text-right">Rp {{ number_format($trx->total_amount, 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($trx->total_hpp, 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($trx->total_amount - $trx->total_hpp, 0, ',', '.') }}</td>
                 </tr>
-            @endforeach
+            @empty
+                <tr>
+                    <td colspan="8" style="text-align: center; color: #777;">Belum ada transaksi pada periode ini.</td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
 </body>

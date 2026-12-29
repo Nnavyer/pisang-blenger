@@ -9,9 +9,10 @@ use App\Http\Controllers\ChannelPaymentController;
 use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\MenuController;
+use App\Http\Controllers\OutletController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route('login'));
+Route::get('/', fn() => redirect()->route('login'));
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -21,12 +22,13 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    
-    // Transaksi Kasir & Riwayat
+
+    // Transaksi Kasir, Riwayat & Cetak Struk (Owner + Crew)
     Route::get('/pos', [TransactionController::class, 'create'])->name('pos.create');
     Route::post('/pos', [TransactionController::class, 'store'])->name('pos.store');
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::patch('/transactions/{transaction}/status', [TransactionController::class, 'updateStatus'])->name('transactions.updateStatus');
+    Route::get('/transactions/{transaction}/receipt', [TransactionController::class, 'receipt'])->name('transactions.receipt');
 
     // Daftar bahan & Restock: Owner + Crew
     Route::get('ingredients', [IngredientController::class, 'index'])->name('ingredients.index');
@@ -53,11 +55,14 @@ Route::middleware('auth')->group(function () {
 
         // Master Menu
         Route::resource('menus', MenuController::class)
-        ->except(['show']);
+            ->except(['show']);
+
+        // Master Outlet (Khusus Owner)
+        Route::resource('outlets', OutletController::class)->only(['index', 'store', 'update', 'destroy']);
 
         // Tambah / Edit / Hapus bahan baku: Owner saja
         Route::resource('ingredients', IngredientController::class)->except(['index', 'show']);
-        
+
         // Laporan & Export (PDF / CSV)
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export-csv', [ReportController::class, 'exportCsv'])->name('reports.export.csv');

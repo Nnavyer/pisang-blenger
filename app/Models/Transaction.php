@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable([
     'invoice_code',
     'user_id',
+    'cashier_name',
+    'outlet_name',
     'channel_id',
     'payment_method_id',
     'total_amount',

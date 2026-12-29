@@ -4,11 +4,39 @@
 @section('page-title', 'Dashboard Owner')
 
 @section('content')
-<div class="section wallet-card-section pt-1">
+<!-- Filter Periode Penjualan -->
+<div class="section mt-2">
+    <form method="GET" action="{{ route('dashboard') }}" class="card">
+        <div class="card-body py-2">
+            <div class="row g-2 align-items-end">
+                <div class="col-5">
+                    <label class="form-label small mb-1">Dari Tanggal</label>
+                    <input type="date" name="start_date" class="form-control form-control-sm" value="{{ $startDate }}">
+                </div>
+                <div class="col-5">
+                    <label class="form-label small mb-1">Sampai Tanggal</label>
+                    <input type="date" name="end_date" class="form-control form-control-sm" value="{{ $endDate }}">
+                </div>
+                <div class="col-2 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm w-100" title="Terapkan Filter">
+                        <ion-icon name="filter-outline"></ion-icon>
+                    </button>
+                </div>
+            </div>
+            @if ($startDate !== now()->toDateString() || $endDate !== now()->toDateString())
+                <div class="mt-2 text-end">
+                    <a href="{{ route('dashboard') }}" class="small text-secondary">Reset ke Hari Ini</a>
+                </div>
+            @endif
+        </div>
+    </form>
+</div>
+
+<div class="section wallet-card-section pt-2">
     <div class="wallet-card">
         <div class="balance">
             <div class="left">
-                <span class="title">Omzet Hari Ini ({{ $todayCount }} Transaksi)</span>
+                <span class="title">Omzet {{ $periodLabel }} ({{ $todayCount }} Transaksi)</span>
                 <h1 class="total">Rp {{ number_format($todayOmzet, 0, ',', '.') }}</h1>
             </div>
         </div>
@@ -44,7 +72,7 @@
 <!-- Grafik Jam Ramai Outlet (ApexCharts) -->
 <div class="section mt-3">
     <div class="section-heading">
-        <h2 class="title">Traffic Jam Ramai Outlet (Peak Hours)</h2>
+        <h2 class="title">Traffic Jam Ramai Outlet ({{ $periodLabel }})</h2>
     </div>
     <div class="card">
         <div class="card-body">

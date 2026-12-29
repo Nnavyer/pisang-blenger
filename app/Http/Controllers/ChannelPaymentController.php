@@ -14,7 +14,7 @@ class ChannelPaymentController extends Controller
 
         $channels = Channel::when($search, function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('type', 'like', "%{$search}%");
+                ->orWhere('type', 'like', "%{$search}%");
             })
             ->orderBy('is_active', 'desc')
             ->orderBy('name', 'asc')

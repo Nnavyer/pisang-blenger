@@ -23,28 +23,47 @@ class IngredientController extends Controller
 
     private const UNITS = ['pcs', 'gram', 'kg', 'ml', 'liter'];
 
-    public function index(Request $request)
+public function index(Request $request)
     {
         $search = $request->input('search');
-        $status = $request->input('status'); // 'menipis' | 'aman'
+        $status = $request->input('status');
 
-        $ingredients = Ingredient::query()
-            ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%"))
-            ->when($status === 'menipis', fn ($q) => $q->whereColumn('stock', '<=', 'min_stock'))
-            ->when($status === 'aman', fn ($q) => $q->whereColumn('stock', '>', 'min_stock'))
-            ->orderBy('name')
-            ->paginate(10)
-            ->withQueryString();
+        $baseQuery = Ingredient::query()
+            ->when($search, function ($q, $search) {
+                $q->where('name', 'like', "%{$search}%");
+            })
+            ->when($status === 'menipis', function ($q) {
+                $q->whereColumn('stock', '<=', 'min_stock');
+            })
+            ->when($status === 'aman', function ($q) {
+                $q->whereColumn('stock', '>', 'min_stock');
+            })
+            ->orderBy('name');
 
+        $utamaIngredients = (clone $baseQuery)->where('type', 'utama')->get();
+        $pelengkapIngredients = (clone $baseQuery)->where('type', 'pelengkap')->get();
+
+        // Hitung total bahan menipis (seluruh bahan)
         $lowCount = Ingredient::whereColumn('stock', '<=', 'min_stock')->count();
 
-        return view('ingredients.index', compact('ingredients', 'search', 'status', 'lowCount'));
+        return view('ingredients.index', compact(
+            'utamaIngredients',
+            'pelengkapIngredients',
+            'lowCount',
+            'search',
+            'status'
+        ));
     }
 
     public function create()
     {
         return view('ingredients.create', [
-            'ingredient' => new Ingredient(['stock' => 0, 'min_stock' => 10, 'cost_per_unit' => 0]),
+            'ingredient' => new Ingredient([
+                'type'          => 'utama',
+                'stock'         => 0,
+                'min_stock'     => 10,
+                'cost_per_unit' => 0,
+            ]),
             'units' => $this->units(),
         ]);
     }
@@ -84,6 +103,10 @@ class IngredientController extends Controller
 
     public function destroy(Ingredient $ingredient)
     {
+        if ($ingredient->type === 'utama') {
+            return back()->with('error', "Bahan utama \"{$ingredient->name}\" tidak dapat dihapus.");
+        }
+
         if ($ingredient->menus()->exists()) {
             return back()->with('error', "Bahan \"{$ingredient->name}\" masih dipakai pada resep menu. Hapus dari resep terlebih dahulu.");
         }
@@ -141,10 +164,12 @@ class IngredientController extends Controller
     private function rules(?Ingredient $ingredient = null): array
     {
         return [
-            'name' => ['required', 'string', 'max:255', Rule::unique('ingredients', 'name')->ignore($ingredient?->id)],
-            'unit' => ['required', Rule::in($this->units($ingredient))],
-            'min_stock' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_STOCK],
+            'name'          => ['required', 'string', 'max:255', Rule::unique('ingredients', 'name')->ignore($ingredient?->id)],
+            'type'          => ['required', Rule::in(['utama', 'pelengkap'])],
+            'unit'          => ['required', Rule::in($this->units($ingredient))],
+            'min_stock'     => ['required', 'numeric', 'min:0', 'max:'.self::MAX_STOCK],
             'cost_per_unit' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'expired_date'  => ['nullable', 'date'],
         ];
     }
 
