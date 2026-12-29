@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Data Menu - Pisang Blenger')
@@ -6,6 +5,13 @@
 
 @section('content')
 <div class="section mt-2">
+
+    {{-- Pesan sukses --}}
+    @if(session('success'))
+        <div class="alert alert-success mb-2">
+            {{ session('success') }}
+        </div>
+    @endif
 
     {{-- Judul dan tombol tambah --}}
     <div class="section-heading">
@@ -60,6 +66,10 @@
 
     {{-- Daftar menu --}}
     @forelse($menus as $menu)
+        @php
+            $selisih = $menu->price - $menu->hpp;
+        @endphp
+
         <div class="card mb-2">
             <div class="card-body">
 
@@ -82,24 +92,36 @@
                     <div class="d-flex justify-content-between">
                         <span class="text-muted">Harga Jual</span>
                         <strong>
-                            Rp{{ number_format($menu->price, 0, ',', '.') }}
+                            Rp{{ \App\Support\Qty::format($menu->price) }}
                         </strong>
                     </div>
 
                     <div class="d-flex justify-content-between mt-1">
                         <span class="text-muted">HPP / Porsi</span>
                         <strong>
-                            Rp{{ number_format($menu->hpp, 0, ',', '.') }}
+                            Rp{{ \App\Support\Qty::format($menu->hpp) }}
                         </strong>
                     </div>
 
                     <div class="d-flex justify-content-between mt-1">
                         <span class="text-muted">Selisih Harga - HPP</span>
-                        <strong class="text-success">
-                            Rp{{ number_format($menu->price - $menu->hpp, 0, ',', '.') }}
+                        <strong class="{{ $selisih >= 0 ? 'text-success' : 'text-danger' }}">
+                            Rp{{ \App\Support\Qty::format($selisih) }}
                         </strong>
                     </div>
                 </div>
+
+                {{-- Daftar resep bahan baku --}}
+                @if($menu->ingredients->count() > 0)
+                    <div class="mt-2 pt-2 border-top">
+                        <small class="text-muted d-block mb-1">Bahan Baku:</small>
+                        @foreach($menu->ingredients as $ingredient)
+                            <span class="badge bg-light text-dark border mb-1">
+                                {{ $ingredient->name }} ({{ \App\Support\Qty::format($ingredient->pivot->quantity_needed) }} {{ $ingredient->unit ?? '' }})
+                            </span>
+                        @endforeach
+                    </div>
+                @endif
 
                 <hr>
 
@@ -145,7 +167,7 @@
 
     {{-- Pagination --}}
     <div class="mt-2">
-        {{ $menus->links() }}
+        {{ $menus->withQueryString()->links() }}
     </div>
 
 </div>

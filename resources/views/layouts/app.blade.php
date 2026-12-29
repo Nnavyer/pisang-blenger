@@ -86,13 +86,24 @@
                     <strong>Menu</strong>
                 </div>
             </a>
-            <a href="#" class="item" onclick="alert('Modul Stok & Channel Beloman')">
+            <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*', 'stock-opnames.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="cube-outline"></ion-icon>
-                    <strong>Bahan & Channel</strong>
+                    <strong>Bahan Baku</strong>
                 </div>
             </a>
-            <a href="#" class="item" onclick="alert('Modul Laporan & Export Beloman')">
+            <a href="{{ route('outlets.index') }}" class="item {{ request()->routeIs('outlets.*') ? 'active' : '' }}">
+                <div class="col">
+                    <ion-icon name="storefront-outline"></ion-icon>
+                    <strong>Outlet</strong>
+                </div>
+            <a href="{{ route('master.channel-payment.index') }}" class="item {{ request()->routeIs('master.channel-payment.*') ? 'active' : '' }}">
+                <div class="col">
+                    <ion-icon name="options-outline"></ion-icon>
+                    <strong>Channel & Bayar</strong>
+                </div>
+            </a>
+            <a href="{{ route('reports.index') }}" class="item {{ request()->routeIs('reports.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="document-text-outline"></ion-icon>
                     <strong>Laporan</strong>
@@ -100,13 +111,25 @@
             </a>
         @else
             {{-- Menu Khusus Crew Outlet --}}
-            <a href="#" class="item" onclick="alert('Modul Kasir POS Beloman')">
+            <a href="{{ route('pos.create') }}" class="item {{ request()->routeIs('pos.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="cart-outline"></ion-icon>
                     <strong>Kasir POS</strong>
                 </div>
             </a>
-            <a href="#" class="item" onclick="alert('Modul Stock Opname Beloman')">
+            <a href="{{ route('transactions.index') }}" class="item {{ request()->routeIs('transactions.*') ? 'active' : '' }}">
+                <div class="col">
+                    <ion-icon name="receipt-outline"></ion-icon>
+                    <strong>Antrean</strong>
+                </div>
+            </a>
+            <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*') ? 'active' : '' }}">
+                <div class="col">
+                    <ion-icon name="cube-outline"></ion-icon>
+                    <strong>Bahan</strong>
+                </div>
+            </a>
+            <a href="{{ route('stock-opnames.create') }}" class="item {{ request()->routeIs('stock-opnames.*') ? 'active' : '' }}">
                 <div class="col">
                     <ion-icon name="clipboard-outline"></ion-icon>
                     <strong>Stock Opname</strong>

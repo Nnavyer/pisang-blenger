@@ -1,145 +1,232 @@
 @extends('layouts.app')
 
+@section('title', 'Bahan Baku - Pisang Blenger')
+@section('page-title', 'Bahan Baku')
+
+@section('header-left')
+    <a href="{{ route('dashboard') }}" class="headerButton text-light">
+        <ion-icon name="chevron-back-outline"></ion-icon>
+    </a>
+@endsection
+
 @section('content')
-<div class="container">
-
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <div>
-            <h2>Manajemen Bahan Baku</h2>
-            <p style="color: #777;">Kelola data bahan baku Pisang Blenger.</p>
+    <div class="section mt-2 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+            <h3 class="mb-0">Stok Bahan Baku</h3>
+            <div>
+                <a href="{{ route('stock-opnames.create') }}" class="btn btn-outline-primary btn-sm">
+                    <ion-icon name="clipboard-outline"></ion-icon> Stock Opname
+                </a>
+                <a href="{{ route('stock-opnames.index') }}" class="btn btn-outline-secondary btn-sm">
+                    <ion-icon name="time-outline"></ion-icon> Riwayat
+                </a>
+                @if (auth()->user()->isOwner())
+                    <a href="{{ route('ingredients.create') }}" class="btn btn-primary btn-sm">
+                        <ion-icon name="add-outline"></ion-icon> Tambah Bahan
+                    </a>
+                @endif
+            </div>
         </div>
 
-        <a href="{{ route('ingredients.create') }}"
-           style="background: #eab308; color: #222; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: bold;">
-            + Tambah Bahan
-        </a>
-    </div>
+        @if ($lowCount > 0)
+            <div class="alert alert-warning mb-2">
+                <ion-icon name="warning-outline"></ion-icon>
+                <strong>{{ $lowCount }}</strong> bahan stoknya menipis. Segera lakukan restock.
+            </div>
+        @endif
 
-    {{-- Pesan berhasil --}}
-    @if (session('success'))
-        <div style="background: #dcfce7; color: #166534; padding: 12px; border-radius: 8px; margin-bottom: 15px;">
-            {{ session('success') }}
+        <!-- Search & Filter -->
+        <form method="GET" action="{{ route('ingredients.index') }}" class="card mb-3">
+            <div class="card-body py-2">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <input type="text" name="search" class="form-control" placeholder="Cari nama bahan..."
+                            value="{{ $search }}">
+                    </div>
+                    <div class="col-md-4">
+                        <select name="status" class="form-select">
+                            <option value="">Semua Status</option>
+                            <option value="menipis" {{ $status == 'menipis' ? 'selected' : '' }}>Stok Menipis</option>
+                            <option value="aman" {{ $status == 'aman' ? 'selected' : '' }}>Stok Aman</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-secondary w-100">Filter</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Tab Bahan Utama & Pelengkap -->
+        <div class="card mb-3">
+            <div class="card-body p-0">
+                <ul class="nav nav-tabs lined" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-bs-toggle="tab" href="#tab-utama" role="tab">
+                            Bahan Utama ({{ $utamaIngredients->count() }})
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#tab-pelengkap" role="tab">
+                            Bahan Pelengkap ({{ $pelengkapIngredients->count() }})
+                        </a>
+                    </li>
+                </ul>
+            </div>
         </div>
-    @endif
 
-    {{-- Pesan gagal --}}
-    @if (session('error'))
-        <div style="background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 8px; margin-bottom: 15px;">
-            {{ session('error') }}
+        <!-- Isi Tab -->
+        <div class="tab-content">
+            <!-- Tab Bahan Utama -->
+            <div class="tab-pane fade show active" id="tab-utama" role="tabpanel">
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Bahan</th>
+                                    <th class="text-end">Stok</th>
+                                    <th class="text-end">Min.</th>
+                                    <th class="text-end">Modal/Satuan</th>
+                                    <th>Exp.</th>
+                                    <th>Status</th>
+                                    @if (auth()->user()->isOwner())
+                                        <th class="text-end">Aksi</th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($utamaIngredients as $ingredient)
+                                    @php
+                                        $low = (float) $ingredient->stock <= (float) $ingredient->min_stock;
+                                        $isExpiredSoon = $ingredient->expired_date && $ingredient->expired_date->isBefore(now()->addDays(7));
+                                    @endphp
+                                    <tr>
+                                        <td class="align-middle fw-bold">{{ $ingredient->name }}</td>
+                                        <td class="align-middle text-end">
+                                            {{ \App\Support\Qty::format($ingredient->stock) }} {{ $ingredient->unit }}
+                                        </td>
+                                        <td class="align-middle text-end">
+                                            {{ \App\Support\Qty::format($ingredient->min_stock) }}
+                                        </td>
+                                        <td class="align-middle text-end">
+                                            Rp {{ \App\Support\Qty::format($ingredient->cost_per_unit) }}
+                                        </td>
+                                        <td class="align-middle {{ $isExpiredSoon ? 'text-danger fw-bold' : 'text-muted' }}">
+                                            {{ $ingredient->expired_date ? $ingredient->expired_date->format('d/m/Y') : '-' }}
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="badge {{ $low ? 'bg-danger' : 'bg-success' }}">
+                                                {{ $low ? 'Menipis' : 'Aman' }}
+                                            </span>
+                                        </td>
+                                        @if (auth()->user()->isOwner())
+                                            <td class="text-end align-middle text-nowrap">
+                                                <a href="{{ route('ingredients.restock.form', $ingredient) }}"
+                                                    class="btn btn-success btn-sm" title="Restock (Barang Masuk)">
+                                                    <ion-icon name="add-circle-outline"></ion-icon>
+                                                </a>
+                                                <a href="{{ route('ingredients.edit', $ingredient) }}"
+                                                    class="btn btn-warning btn-sm" title="Edit Bahan">
+                                                    <ion-icon name="create-outline"></ion-icon>
+                                                </a>
+                                                <button type="button" class="btn btn-secondary btn-sm" disabled
+                                                    title="Bahan utama tidak dapat dihapus">
+                                                    <ion-icon name="trash-outline"></ion-icon>
+                                                </button>
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="{{ auth()->user()->isOwner() ? 7 : 6 }}" class="text-center text-muted py-3">
+                                            Data bahan utama tidak ditemukan.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Bahan Pelengkap -->
+            <div class="tab-pane fade" id="tab-pelengkap" role="tabpanel">
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Bahan</th>
+                                    <th class="text-end">Stok</th>
+                                    <th class="text-end">Min.</th>
+                                    <th class="text-end">Modal/Satuan</th>
+                                    <th>Exp.</th>
+                                    <th>Status</th>
+                                    @if (auth()->user()->isOwner())
+                                        <th class="text-end">Aksi</th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($pelengkapIngredients as $ingredient)
+                                    @php
+                                        $low = (float) $ingredient->stock <= (float) $ingredient->min_stock;
+                                        $isExpiredSoon = $ingredient->expired_date && $ingredient->expired_date->isBefore(now()->addDays(7));
+                                    @endphp
+                                    <tr>
+                                        <td class="align-middle fw-bold">{{ $ingredient->name }}</td>
+                                        <td class="align-middle text-end">
+                                            {{ \App\Support\Qty::format($ingredient->stock) }} {{ $ingredient->unit }}
+                                        </td>
+                                        <td class="align-middle text-end">
+                                            {{ \App\Support\Qty::format($ingredient->min_stock) }}
+                                        </td>
+                                        <td class="align-middle text-end">
+                                            Rp {{ \App\Support\Qty::format($ingredient->cost_per_unit) }}
+                                        </td>
+                                        <td class="align-middle {{ $isExpiredSoon ? 'text-danger fw-bold' : 'text-muted' }}">
+                                            {{ $ingredient->expired_date ? $ingredient->expired_date->format('d/m/Y') : '-' }}
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="badge {{ $low ? 'bg-danger' : 'bg-success' }}">
+                                                {{ $low ? 'Menipis' : 'Aman' }}
+                                            </span>
+                                        </td>
+                                        @if (auth()->user()->isOwner())
+                                            <td class="text-end align-middle text-nowrap">
+                                                <a href="{{ route('ingredients.restock.form', $ingredient) }}"
+                                                    class="btn btn-success btn-sm" title="Restock (Barang Masuk)">
+                                                    <ion-icon name="add-circle-outline"></ion-icon>
+                                                </a>
+                                                <a href="{{ route('ingredients.edit', $ingredient) }}"
+                                                    class="btn btn-warning btn-sm" title="Edit Bahan">
+                                                    <ion-icon name="create-outline"></ion-icon>
+                                                </a>
+                                                <form action="{{ route('ingredients.destroy', $ingredient) }}" method="POST"
+                                                    class="d-inline"
+                                                    onsubmit="return confirm('Hapus bahan {{ $ingredient->name }}?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-danger btn-sm" title="Hapus Bahan">
+                                                        <ion-icon name="trash-outline"></ion-icon>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="{{ auth()->user()->isOwner() ? 7 : 6 }}" class="text-center text-muted py-3">
+                                            Data bahan pelengkap tidak ditemukan.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
-    @endif
-
-    {{-- Pencarian --}}
-    <form action="{{ route('ingredients.index') }}" method="GET" style="margin-bottom: 20px;">
-        <input
-            type="text"
-            name="search"
-            value="{{ $search }}"
-            placeholder="Cari nama bahan baku..."
-            style="padding: 10px; width: 250px; border: 1px solid #ddd; border-radius: 8px;"
-        >
-
-        <button type="submit"
-                style="padding: 10px 16px; background: #333; color: white; border: none; border-radius: 8px;">
-            Cari
-        </button>
-
-        <a href="{{ route('ingredients.index') }}"
-           style="margin-left: 8px; color: #555;">
-            Reset
-        </a>
-    </form>
-
-    {{-- Tabel bahan baku --}}
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; background: white;">
-            <thead>
-                <tr style="background: #f3f4f6; text-align: left;">
-                    <th style="padding: 12px;">No.</th>
-                    <th style="padding: 12px;">Nama Bahan</th>
-                    <th style="padding: 12px;">Satuan</th>
-                    <th style="padding: 12px;">Stok</th>
-                    <th style="padding: 12px;">Stok Minimum</th>
-                    <th style="padding: 12px;">Harga per Satuan</th>
-                    <th style="padding: 12px;">Status Stok</th>
-                    <th style="padding: 12px;">Aksi</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @forelse ($ingredients as $index => $ingredient)
-                    <tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 12px;">
-                            {{ $ingredients->firstItem() + $index }}
-                        </td>
-
-                        <td style="padding: 12px;">
-                            {{ $ingredient->name }}
-                        </td>
-
-                        <td style="padding: 12px;">
-                            {{ $ingredient->unit }}
-                        </td>
-
-                        <td style="padding: 12px;">
-                            {{ number_format($ingredient->stock, 2, ',', '.') }}
-                        </td>
-
-                        <td style="padding: 12px;">
-                            {{ number_format($ingredient->min_stock, 2, ',', '.') }}
-                        </td>
-
-                        <td style="padding: 12px;">
-                            Rp{{ number_format($ingredient->cost_per_unit, 0, ',', '.') }}
-                        </td>
-
-                        <td style="padding: 12px;">
-                            @if ($ingredient->stock <= $ingredient->min_stock)
-                                <span style="background: #fee2e2; color: #991b1b; padding: 5px 8px; border-radius: 6px;">
-                                    Stok Menipis
-                                </span>
-                            @else
-                                <span style="background: #dcfce7; color: #166534; padding: 5px 8px; border-radius: 6px;">
-                                    Aman
-                                </span>
-                            @endif
-                        </td>
-
-                        <td style="padding: 12px; white-space: nowrap;">
-                            <a href="{{ route('ingredients.edit', $ingredient) }}"
-                               style="color: #2563eb; text-decoration: none;">
-                                Edit
-                            </a>
-
-                            <form action="{{ route('ingredients.destroy', $ingredient) }}"
-                                  method="POST"
-                                  style="display: inline;"
-                                  onsubmit="return confirm('Yakin ingin menghapus bahan baku ini?')">
-                                @csrf
-                                @method('DELETE')
-
-                                <button type="submit"
-                                        style="background: none; border: none; color: #dc2626; cursor: pointer; margin-left: 8px;">
-                                    Hapus
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="8" style="padding: 20px; text-align: center; color: #777;">
-                            Belum ada data bahan baku.
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
     </div>
-
-    {{-- Navigasi halaman --}}
-    <div style="margin-top: 20px;">
-        {{ $ingredients->links() }}
-    </div>
-
-</div>
 @endsection
