@@ -18,7 +18,7 @@
         </div>
     @endif
 
-    <form action="{{ route('pos.store') }}" method="POST" id="posForm">
+    <form action="{{ route('pos.store') }}" method="POST" id="posForm" enctype="multipart/form-data">
         @csrf
 
         <!-- 1. Detail Order: Kasir, Outlet, Channel & Metode Pembayaran -->
@@ -68,6 +68,10 @@
                             </option>
                         @endforeach
                     </select>
+                    <div id="proofBox" style="display:none">
+                        <label class="label mt-2">Foto Bukti Transfer (wajib)</label>
+                        <input type="file" name="payment_proof" id="payment_proof" accept="image/*" class="form-control">
+                    </div>
                 </div>
             </div>
 
@@ -174,6 +178,18 @@
 @endsection
 
 @push('scripts')
+<script>
+    (function () {
+        var method = document.getElementById('payment_method_id');
+        function toggle() {
+            var isTransfer = (method.options[method.selectedIndex]?.text || '').trim().toLowerCase() === 'transfer';
+            document.getElementById('proofBox').style.display = isTransfer ? 'block' : 'none';
+            document.getElementById('payment_proof').required = isTransfer;
+        }
+        method.addEventListener('change', toggle);
+        toggle();
+    })();
+</script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const qtyInputs = document.querySelectorAll('.qty-input');

@@ -88,7 +88,11 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
-        $user->delete();
+        try {
+            $user->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return back()->with('error', 'Pengguna punya riwayat catatan, jadi tidak bisa dihapus.');
+        }
 
         return redirect()->route('users.index')->with('success', 'Pengguna berhasil dihapus.');
     }

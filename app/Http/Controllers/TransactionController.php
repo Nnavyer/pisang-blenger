@@ -128,9 +128,14 @@ class TransactionController extends Controller
             'items.*.menu_id' => 'required|exists:menus,id',
             'items.*.qty' => 'required|integer|min:1',
             'notes' => 'nullable|string|max:255',
+            'payment_proof' => [
+                \Illuminate\Validation\Rule::requiredIf(fn () => strtolower(PaymentMethod::find($request->payment_method_id)?->name ?? '') === 'transfer'),
+                'nullable', 'image', 'max:4096',
+            ],
         ], [
             'cashier_name.required' => 'Nama kasir yang melayani wajib diisi.',
             'outlet_name.required' => 'Outlet wajib dipilih.',
+            'payment_proof.required' => 'Foto bukti transfer wajib dilampirkan.',
             'items.required' => 'Pilih minimal 1 menu sebelum menyimpan pesanan.',
         ]);
 
@@ -213,6 +218,9 @@ class TransactionController extends Controller
                     'payment_status' => $isMidtrans ? 'pending' : 'paid',
                     'paid_at' => $isMidtrans ? null : now(),
                     'notes' => $request->notes,
+                    'payment_proof' => strtolower($paymentMethod->name) === 'transfer'
+                        ? $request->file('payment_proof')->store('bukti-transfer', 'local')
+                        : null,
                 ]);
 
                 // Menyimpan detail transaksi dan mengurangi stok
@@ -319,6 +327,13 @@ class TransactionController extends Controller
             : "Pesanan {$transaction->invoice_code} DIBATALKAN dan stok bahan baku telah dikembalikan.";
 
         return back()->with('success', $msg);
+    }
+
+    public function proof(Transaction $transaction)
+    {
+        abort_unless($transaction->payment_proof && (auth()->user()->isOwner() || $transaction->user_id === auth()->id()), 403);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($transaction->payment_proof);
     }
 
     // Menampilkan struk transaksi

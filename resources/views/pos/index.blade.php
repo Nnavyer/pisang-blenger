@@ -120,6 +120,9 @@
                         </div>
 
                         <div class="d-flex gap-1 align-items-center">
+                            @if($trx->payment_proof)
+                                <a href="{{ route('transactions.proof', $trx) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Bukti</a>
+                            @endif
                             <a href="{{ route('transactions.receipt', $trx) }}" target="_blank" class="btn btn-sm btn-outline-primary">
                                 <ion-icon name="print-outline"></ion-icon> Struk
                             </a>

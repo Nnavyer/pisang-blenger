@@ -18,6 +18,18 @@ class RestockTest extends TestCase
         ]);
     }
 
+    private function owner(): User
+    {
+        return User::factory()->create(['role' => 'owner']);
+    }
+
+    private function nota()
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+
+        return \Illuminate\Http\UploadedFile::fake()->create('nota.jpg', 10, 'image/jpeg');
+    }
+
     private function crew(): User
     {
         return User::factory()->create(['role' => 'crew']);
@@ -43,12 +55,12 @@ class RestockTest extends TestCase
             ->assertSee('200');
     }
 
-    public function test_crew_dapat_restock_dan_stok_bertambah(): void
+    public function test_owner_dapat_restock_dan_stok_bertambah(): void
     {
         $bahan = $this->bahan(200);
 
-        $this->actingAs($this->crew())
-            ->post("/ingredients/{$bahan->id}/restock", ['quantity' => 50])
+        $this->actingAs($this->owner())
+            ->post("/ingredients/{$bahan->id}/restock", ['quantity' => 50, 'proof' => $this->nota()])
             ->assertRedirect('/ingredients')
             ->assertSessionHas('success');
 
@@ -59,8 +71,8 @@ class RestockTest extends TestCase
     {
         $bahan = $this->bahan(10);
 
-        $this->actingAs(User::factory()->create(['role' => 'owner']))
-            ->post("/ingredients/{$bahan->id}/restock", ['quantity' => 5])
+        $this->actingAs($this->owner())
+            ->post("/ingredients/{$bahan->id}/restock", ['quantity' => 5, 'proof' => $this->nota()])
             ->assertRedirect('/ingredients');
 
         $this->assertEquals(15, $bahan->fresh()->stock);
@@ -70,7 +82,7 @@ class RestockTest extends TestCase
     {
         $bahan = $this->bahan(10);
 
-        $this->actingAs($this->crew())->post("/ingredients/{$bahan->id}/restock", ['quantity' => 12.5]);
+        $this->actingAs($this->owner())->post("/ingredients/{$bahan->id}/restock", ['quantity' => 12.5, 'proof' => $this->nota()]);
 
         $this->assertEquals(22.5, (float) $bahan->fresh()->stock);
     }
@@ -78,10 +90,10 @@ class RestockTest extends TestCase
     public function test_restock_berkali_kali_terakumulasi(): void
     {
         $bahan = $this->bahan(0);
-        $this->actingAs($this->crew());
+        $this->actingAs($this->owner());
 
-        $this->post("/ingredients/{$bahan->id}/restock", ['quantity' => 10]);
-        $this->post("/ingredients/{$bahan->id}/restock", ['quantity' => 15]);
+        $this->post("/ingredients/{$bahan->id}/restock", ['quantity' => 10, 'proof' => $this->nota()]);
+        $this->post("/ingredients/{$bahan->id}/restock", ['quantity' => 15, 'proof' => $this->nota()]);
 
         $this->assertEquals(25, $bahan->fresh()->stock);
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ReportController;
@@ -42,6 +43,12 @@ Route::middleware('auth')->group(function () {
     Route::get('ingredients', [IngredientController::class, 'index'])->name('ingredients.index');
     Route::get('ingredients/{ingredient}/restock', [IngredientController::class, 'restockForm'])->name('ingredients.restock.form');
     Route::post('ingredients/{ingredient}/restock', [IngredientController::class, 'restock'])->name('ingredients.restock');
+
+    // Pengajuan bahan baru (crew menunggu acc) & persetujuan
+    Route::resource('ingredients', IngredientController::class)->only(['create', 'store']);
+    Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+    Route::get('approvals/restocks/{restock}/nota', [ApprovalController::class, 'nota'])->name('approvals.nota');
+    Route::get('transactions/{transaction}/proof', [TransactionController::class, 'proof'])->name('transactions.proof');
 
     // Stock Opname: Owner + Crew
     Route::resource('stock-opnames', StockOpnameController::class)->only(['index', 'create', 'store']);
@@ -96,7 +103,9 @@ Route::middleware('auth')->group(function () {
         Route::resource('outlets', OutletController::class)->only(['index', 'store', 'update', 'destroy']);
 
         // Tambah / Edit / Hapus bahan baku: Owner saja
-        Route::resource('ingredients', IngredientController::class)->except(['index', 'show']);
+        Route::resource('ingredients', IngredientController::class)->except(['index', 'show', 'create', 'store']);
+        Route::patch('approvals/restocks/{restock}', [ApprovalController::class, 'restock'])->name('approvals.restock');
+        Route::patch('approvals/ingredients/{id}', [ApprovalController::class, 'ingredient'])->name('approvals.ingredient');
 
         // Laporan & Export (PDF / CSV)
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
