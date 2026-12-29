@@ -59,6 +59,19 @@
             @endif
         </div>
 
+        @auth
+            @php
+                $pending = \App\Models\RestockRequest::where('status', 'menunggu')->count()
+                    + \App\Models\Ingredient::withoutGlobalScope('disetujui')->where('approval_status', 'menunggu')->count();
+            @endphp
+            @if(request()->routeIs('dashboard', 'ingredients.index'))
+                <div class="section mt-2">
+                    <a href="{{ route('approvals.index') }}" class="btn btn-block {{ $pending ? 'btn-warning' : 'btn-outline-secondary' }}">
+                        Persetujuan ({{ $pending }} menunggu)
+                    </a>
+                </div>
+            @endif
+        @endauth
         @yield('content')
     </div>
     <!-- * App Capsule -->

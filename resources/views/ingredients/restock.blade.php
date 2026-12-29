@@ -30,8 +30,12 @@
                 (minimum {{ \App\Support\Qty::format($ingredient->min_stock) }})
             </p>
 
-            <form action="{{ route('ingredients.restock', $ingredient) }}" method="POST">
+            <form action="{{ route('ingredients.restock', $ingredient) }}" method="POST" enctype="multipart/form-data">
                 @csrf
+                <div class="form-group basic">
+                    <label class="label">Foto Nota Pembelian (wajib)</label>
+                    <input type="file" name="proof" accept="image/*" class="form-control" required>
+                </div>
                 <div class="form-group basic">
                     <label class="label">Jumlah Barang Masuk ({{ $ingredient->unit }})</label>
                     <input type="number" id="quantity" name="quantity" class="form-control" step="0.01" min="0.01"
@@ -44,7 +48,7 @@
                 </p>
 
                 <div class="mt-3">
-                    <button type="submit" class="btn btn-success btn-block">Tambah Stok</button>
+                    <button type="submit" class="btn btn-success btn-block">{{ auth()->user()->isOwner() ? 'Tambah Stok' : 'Ajukan Restock' }}</button>
                 </div>
             </form>
         </div>

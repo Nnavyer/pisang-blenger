@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ingredient;
+use App\Models\RestockRequest;
 use App\Models\StockMovement;
 use App\Support\Qty;
 use Illuminate\Http\Request;
@@ -14,8 +15,8 @@ use Illuminate\Validation\ValidationException;
  * Master Bahan Baku + Restock.
  *
  * Hak akses:
- * - Daftar bahan & Restock      : Owner dan Crew
- * - Tambah / Edit / Hapus bahan : Owner saja
+ * - Daftar, ajukan bahan, restock : Owner dan Crew (crew perlu acc)
+ * - Edit / Hapus bahan : Owner saja
  */
 class IngredientController extends Controller
 {
@@ -91,13 +92,18 @@ class IngredientController extends Controller
             ],
         ]);
 
-        $ingredient = Ingredient::create($validated);
+        $ingredient = Ingredient::create($validated + [
+            'approval_status' => auth()->user()->isOwner() ? 'disetujui' : 'menunggu',
+            'requested_by' => auth()->id(),
+        ]);
 
         return redirect()
             ->route('ingredients.index')
             ->with(
                 'success',
-                "Bahan baku \"{$ingredient->name}\" berhasil ditambahkan."
+                auth()->user()->isOwner()
+                    ? "Bahan baku \"{$ingredient->name}\" berhasil ditambahkan."
+                    : "Bahan \"{$ingredient->name}\" dikirim ke owner untuk disetujui."
             );
     }
 
@@ -176,71 +182,32 @@ class IngredientController extends Controller
         return view('ingredients.restock', compact('ingredient'));
     }
 
-    // Memproses Restock dan mencatat Stock Movement.
+    // Restock crew menunggu persetujuan; restock owner langsung disetujui.
     public function restock(Request $request, Ingredient $ingredient)
     {
-        $validated = $request->validate([
-            'quantity' => [
-                'required',
-                'numeric',
-                'gt:0',
-                'max:' . self::MAX_STOCK,
-            ],
-        ]);
+        $data = $request->validate([
+            'quantity' => ['required', 'numeric', 'gt:0', 'max:' . round(self::MAX_STOCK - (float) $ingredient->stock, 2)],
+            'proof' => ['required', 'image', 'max:4096'],
+        ], ['proof.required' => 'Foto nota pembelian wajib dilampirkan.']);
 
-        $quantity = round((float) $validated['quantity'], 2);
-        $newStock = 0.0;
+        $restock = DB::transaction(function () use ($request, $ingredient, $data) {
+            $restock = RestockRequest::create([
+                'ingredient_id' => $ingredient->id,
+                'user_id' => auth()->id(),
+                'quantity' => round((float) $data['quantity'], 2),
+                'proof_path' => $request->file('proof')->store('nota', 'local'),
+            ]);
 
-        DB::transaction(function () use (
-            $ingredient,
-            $quantity,
-            &$newStock
-        ) {
-            // Mengunci data bahan selama transaksi.
-            $locked = Ingredient::lockForUpdate()
-                ->findOrFail($ingredient->id);
-
-            // Mengambil stok sebelum Restock.
-            $stockBefore = round((float) $locked->stock, 2);
-
-            // Menghitung stok setelah Restock.
-            $newStock = round(
-                $stockBefore + $quantity,
-                2
-            );
-
-            if ($newStock > self::MAX_STOCK) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'Total stok setelah restock melebihi batas maksimum (' .
-                        Qty::format(self::MAX_STOCK) . ').',
-                ]);
+            if (auth()->user()->isOwner()) {
+                ApprovalController::applyRestock($restock, (float) $restock->quantity);
             }
 
-            // Memperbarui stok bahan baku.
-            $locked->update([
-                'stock' => $newStock,
-            ]);
-
-            // Mencatat riwayat pergerakan stok.
-            StockMovement::create([
-                'ingredient_id' => $locked->id,
-                'user_id' => auth()->id(),
-                'type' => 'masuk',
-                'quantity' => $quantity,
-                'stock_before' => $stockBefore,
-                'stock_after' => $newStock,
-                'note' => 'Restock bahan baku',
-            ]);
+            return $restock;
         });
 
-        return redirect()
-            ->route('ingredients.index')
-            ->with(
-                'success',
-                "Restock berhasil: {$ingredient->name} +" .
-                Qty::format($quantity) . " {$ingredient->unit}, stok sekarang " .
-                Qty::format($newStock) . " {$ingredient->unit}."
-            );
+        return redirect()->route('ingredients.index')->with('success', auth()->user()->isOwner()
+            ? "Restock {$ingredient->name} berhasil, stok bertambah."
+            : "Restock {$ingredient->name} dikirim. Stok bertambah setelah disetujui owner.");
     }
 
     // --------------------------------------------------

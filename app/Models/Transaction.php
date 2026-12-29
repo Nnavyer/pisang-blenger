@@ -22,9 +22,12 @@ use Illuminate\Database\Eloquent\Model;
     'midtrans_transaction_id',
     'payment_type',
     'paid_at',
+    'payment_proof',
 ])]
 class Transaction extends Model
 {
+    use \App\Models\Concerns\TidakBisaDihapus;
+
     public function user()
     {
         return $this->belongsTo(User::class);

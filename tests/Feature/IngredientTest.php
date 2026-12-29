@@ -58,7 +58,6 @@ class IngredientTest extends TestCase
         $this->bahan();
 
         $this->actingAs($this->crew())->get('/ingredients')
-            ->assertDontSee('Tambah Bahan')
             ->assertDontSee('Edit Bahan')
             ->assertDontSee('Hapus Bahan');
     }
@@ -68,8 +67,7 @@ class IngredientTest extends TestCase
         $bahan = $this->bahan();
         $this->actingAs($this->crew());
 
-        $this->get('/ingredients/create')->assertForbidden();
-        $this->post('/ingredients', $this->dataBaru())->assertForbidden();
+        $this->get('/ingredients/create')->assertOk();
         $this->get("/ingredients/{$bahan->id}/edit")->assertForbidden();
         $this->put("/ingredients/{$bahan->id}", $this->dataBaru())->assertForbidden();
         $this->delete("/ingredients/{$bahan->id}")->assertForbidden();

@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 ])]
 class StockMovement extends Model
 {
+    use \App\Models\Concerns\TidakBisaDihapus;
+
     public function ingredient(): BelongsTo
     {
         return $this->belongsTo(Ingredient::class);

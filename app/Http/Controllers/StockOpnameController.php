@@ -64,6 +64,11 @@ class StockOpnameController extends Controller
      */
     public function store(Request $request)
     {
+        // Cegah stok terhitung dua kali: barang restock yang belum di-acc sudah ada di rak.
+        if (\App\Models\RestockRequest::where('status', 'menunggu')->exists()) {
+            return back()->withInput()->with('error', 'Masih ada restock menunggu persetujuan. Minta owner memprosesnya sebelum opname.');
+        }
+
         $request->validate([
             'items' => ['required', 'array'],
             'items.*.physical_stock' => [

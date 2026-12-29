@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class TransactionDetail extends Model
 {
+    use \App\Models\Concerns\TidakBisaDihapus;
+
     public function transaction()
     {
         return $this->belongsTo(Transaction::class);

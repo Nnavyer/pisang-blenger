@@ -137,6 +137,10 @@ class MenuController extends Controller
     // Menghapus menu
     public function destroy(Menu $menu)
     {
+        if (\App\Models\TransactionDetail::where('menu_id', $menu->id)->exists()) {
+            return back()->with('error', 'Menu sudah punya riwayat transaksi. Nonaktifkan saja.');
+        }
+
         // Lepas relasi resep terlebih dahulu
         $menu->ingredients()->detach();
         $menu->delete();

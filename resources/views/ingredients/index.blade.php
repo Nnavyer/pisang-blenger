@@ -23,11 +23,9 @@
                 <a href="{{ route('stock-movements.index') }}" class="btn btn-outline-success btn-sm">
                 <ion-icon name="swap-vertical-outline"></ion-icon> Riwayat Stok
                 </a>
-                @if (auth()->user()->isOwner())
-                    <a href="{{ route('ingredients.create') }}" class="btn btn-primary btn-sm">
+                <a href="{{ route('ingredients.create') }}" class="btn btn-primary btn-sm">
                         <ion-icon name="add-outline"></ion-icon> Tambah Bahan
                     </a>
-                @endif
             </div>
         </div>
 
@@ -93,9 +91,8 @@
                                     <th class="text-end">Modal/Satuan</th>
                                     <th>Exp.</th>
                                     <th>Status</th>
-                                    @if (auth()->user()->isOwner())
+                                    
                                         <th class="text-end">Aksi</th>
-                                    @endif
                                 </tr>
                             </thead>
                             <tbody>
@@ -123,13 +120,14 @@
                                                 {{ $low ? 'Menipis' : 'Aman' }}
                                             </span>
                                         </td>
-                                        @if (auth()->user()->isOwner())
+                                        
                                             <td class="text-end align-middle text-nowrap">
                                                 <a href="{{ route('ingredients.restock.form', $ingredient) }}"
                                                     class="btn btn-success btn-sm" title="Restock (Barang Masuk)">
                                                     <ion-icon name="add-circle-outline"></ion-icon>
                                                 </a>
-                                                <a href="{{ route('ingredients.edit', $ingredient) }}"
+                                                @if (auth()->user()->isOwner())
+<a href="{{ route('ingredients.edit', $ingredient) }}"
                                                     class="btn btn-warning btn-sm" title="Edit Bahan">
                                                     <ion-icon name="create-outline"></ion-icon>
                                                 </a>
@@ -137,12 +135,12 @@
                                                     title="Bahan utama tidak dapat dihapus">
                                                     <ion-icon name="trash-outline"></ion-icon>
                                                 </button>
-                                            </td>
-                                        @endif
+                                            @endif
+</td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="{{ auth()->user()->isOwner() ? 7 : 6 }}" class="text-center text-muted py-3">
+                                        <td colspan="7" class="text-center text-muted py-3">
                                             Data bahan utama tidak ditemukan.
                                         </td>
                                     </tr>
@@ -166,9 +164,8 @@
                                     <th class="text-end">Modal/Satuan</th>
                                     <th>Exp.</th>
                                     <th>Status</th>
-                                    @if (auth()->user()->isOwner())
+                                    
                                         <th class="text-end">Aksi</th>
-                                    @endif
                                 </tr>
                             </thead>
                             <tbody>
@@ -196,13 +193,14 @@
                                                 {{ $low ? 'Menipis' : 'Aman' }}
                                             </span>
                                         </td>
-                                        @if (auth()->user()->isOwner())
+                                        
                                             <td class="text-end align-middle text-nowrap">
                                                 <a href="{{ route('ingredients.restock.form', $ingredient) }}"
                                                     class="btn btn-success btn-sm" title="Restock (Barang Masuk)">
                                                     <ion-icon name="add-circle-outline"></ion-icon>
                                                 </a>
-                                                <a href="{{ route('ingredients.edit', $ingredient) }}"
+                                                @if (auth()->user()->isOwner())
+<a href="{{ route('ingredients.edit', $ingredient) }}"
                                                     class="btn btn-warning btn-sm" title="Edit Bahan">
                                                     <ion-icon name="create-outline"></ion-icon>
                                                 </a>
@@ -215,12 +213,12 @@
                                                         <ion-icon name="trash-outline"></ion-icon>
                                                     </button>
                                                 </form>
-                                            </td>
-                                        @endif
+                                            @endif
+</td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="{{ auth()->user()->isOwner() ? 7 : 6 }}" class="text-center text-muted py-3">
+                                        <td colspan="7" class="text-center text-muted py-3">
                                             Data bahan pelengkap tidak ditemukan.
                                         </td>
                                     </tr>
