@@ -1,48 +1,26 @@
 <?php
 
-namespace App\Models;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Model;
-
-#[Fillable([
-    'user_id',
-    'cashier_name',
-    'outlet_name',
-    'opening_cash',
-    'closing_cash',
-    'cash_sales',
-    'non_cash_sales',
-    'expected_cash',
-    'difference',
-    'status',
-    'opened_at',
-    'closed_at',
-    'notes',
-])]
-class CashShift extends Model
+return new class extends Migration
 {
-    protected function casts(): array
+    public function up(): void
     {
-        return [
-            'opening_cash' => 'decimal:2',
-            'closing_cash' => 'decimal:2',
-            'cash_sales' => 'decimal:2',
-            'non_cash_sales' => 'decimal:2',
-            'expected_cash' => 'decimal:2',
-            'difference' => 'decimal:2',
-            'opened_at' => 'datetime',
-            'closed_at' => 'datetime',
-        ];
+        Schema::table('transactions', function (Blueprint $table) {
+            $table->foreignId('cash_shift_id')
+                ->nullable()
+                ->after('user_id')
+                ->constrained('cash_shifts')
+                ->nullOnDelete();
+        });
     }
 
-    public function user()
+    public function down(): void
     {
-        return $this->belongsTo(User::class);
+        Schema::table('transactions', function (Blueprint $table) {
+            $table->dropConstrainedForeignId('cash_shift_id');
+        });
     }
-
-    public function transactions()
-    {
-        return $this->hasMany(Transaction::class);
-    }
-}
+};
