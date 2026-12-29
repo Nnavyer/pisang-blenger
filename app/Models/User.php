@@ -40,6 +40,11 @@ class User extends Authenticatable
         return $this->hasMany(Transaction::class);
     }
 
+    public function cashShifts()
+    {
+        return $this->hasMany(CashShift::class);
+    }
+
     public function stockOpnames()
     {
         return $this->hasMany(StockOpname::class);

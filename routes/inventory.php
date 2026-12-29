@@ -2,15 +2,8 @@
 
 use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\StockOpnameController;
+use App\Http\Controllers\StockMovementController;
 use Illuminate\Support\Facades\Route;
-
-/*
-|--------------------------------------------------------------------------
-| Bahan Baku, Restock & Stock Opname
-|--------------------------------------------------------------------------
-| File ini di-require dari routes/web.php (satu baris di bagian paling bawah)
-| supaya tidak bentrok dengan route modul lain.
-*/
 
 Route::middleware('auth')->group(function () {
 
@@ -21,6 +14,10 @@ Route::middleware('auth')->group(function () {
 
     // Stock Opname: Owner + Crew
     Route::resource('stock-opnames', StockOpnameController::class)->only(['index', 'create', 'store']);
+
+    // Riwayat Pergerakan Stok
+    Route::get('stock-movements', [StockMovementController::class, 'index'])
+        ->name('stock-movements.index');
 
     // Tambah / Edit / Hapus bahan baku: Owner saja
     Route::middleware('role:owner')->group(function () {

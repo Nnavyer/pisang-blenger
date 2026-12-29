@@ -63,81 +63,113 @@
     </div>
     <!-- * App Capsule -->
 
-    <!-- App Bottom Menu (Navigasi Otomatis Beda Role) -->
-    <div class="appBottomMenu">
-        <a href="{{ route('dashboard') }}" class="item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+<!-- App Bottom Menu (Navigasi Otomatis Beda Role) -->
+<div class="appBottomMenu">
+    <a href="{{ route('dashboard') }}" class="item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+        <div class="col">
+            <ion-icon name="pie-chart-outline"></ion-icon>
+            <strong>Dashboard</strong>
+        </div>
+    </a>
+
+    @if(auth()->user()->isOwner())
+        {{-- Menu Khusus Owner --}}
+        <a href="{{ route('users.index') }}" class="item {{ request()->routeIs('users.*') ? 'active' : '' }}">
             <div class="col">
-                <ion-icon name="pie-chart-outline"></ion-icon>
-                <strong>Dashboard</strong>
+                <ion-icon name="people-outline"></ion-icon>
+                <strong>Pengguna</strong>
             </div>
         </a>
 
-        @if(auth()->user()->isOwner())
-            {{-- Menu Khusus Owner --}}
-            <a href="{{ route('users.index') }}" class="item {{ request()->routeIs('users.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="people-outline"></ion-icon>
-                    <strong>Pengguna</strong>
-                </div>
-            </a>
-            <a href="{{ route('menus.index') }}" class="item {{ request()->routeIs('menus.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="fast-food-outline"></ion-icon>
-                    <strong>Menu</strong>
-                </div>
-            </a>
-            <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*', 'stock-opnames.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="cube-outline"></ion-icon>
-                    <strong>Bahan Baku</strong>
-                </div>
-            </a>
-            <a href="{{ route('outlets.index') }}" class="item {{ request()->routeIs('outlets.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="storefront-outline"></ion-icon>
-                    <strong>Outlet</strong>
-                </div>
-            <a href="{{ route('master.channel-payment.index') }}" class="item {{ request()->routeIs('master.channel-payment.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="options-outline"></ion-icon>
-                    <strong>Channel & Bayar</strong>
-                </div>
-            </a>
-            <a href="{{ route('reports.index') }}" class="item {{ request()->routeIs('reports.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="document-text-outline"></ion-icon>
-                    <strong>Laporan</strong>
-                </div>
-            </a>
-        @else
-            {{-- Menu Khusus Crew Outlet --}}
-            <a href="{{ route('pos.create') }}" class="item {{ request()->routeIs('pos.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="cart-outline"></ion-icon>
-                    <strong>Kasir POS</strong>
-                </div>
-            </a>
-            <a href="{{ route('transactions.index') }}" class="item {{ request()->routeIs('transactions.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="receipt-outline"></ion-icon>
-                    <strong>Antrean</strong>
-                </div>
-            </a>
-            <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="cube-outline"></ion-icon>
-                    <strong>Bahan</strong>
-                </div>
-            </a>
-            <a href="{{ route('stock-opnames.create') }}" class="item {{ request()->routeIs('stock-opnames.*') ? 'active' : '' }}">
-                <div class="col">
-                    <ion-icon name="clipboard-outline"></ion-icon>
-                    <strong>Stock Opname</strong>
-                </div>
-            </a>
-        @endif
+        <a href="{{ route('menus.index') }}" class="item {{ request()->routeIs('menus.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="fast-food-outline"></ion-icon>
+                <strong>Menu</strong>
+            </div>
+        </a>
+
+        <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*', 'stock-opnames.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="cube-outline"></ion-icon>
+                <strong>Bahan Baku</strong>
+            </div>
+        </a>
+
+        <a href="{{ route('outlets.index') }}" class="item {{ request()->routeIs('outlets.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="storefront-outline"></ion-icon>
+                <strong>Outlet</strong>
+            </div>
+        </a>
+
+        <a href="{{ route('master.channel-payment.index') }}" class="item {{ request()->routeIs('master.channel-payment.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="options-outline"></ion-icon>
+                <strong>Channel & Bayar</strong>
+            </div>
+        </a>
+
+        <a href="{{ route('reports.index') }}" class="item {{ request()->routeIs('reports.index', 'reports.export.*') ? 'active' : '' }}">
+    <div class="col">
+        <ion-icon name="document-text-outline"></ion-icon>
+        <strong>Laporan</strong>
     </div>
-    <!-- * App Bottom Menu -->
+</a>
+
+<a href="{{ route('reports.menu-analysis') }}" class="item {{ request()->routeIs('reports.menu-analysis') ? 'active' : '' }}">
+    <div class="col">
+        <ion-icon name="stats-chart-outline"></ion-icon>
+        <strong>Analisis Menu</strong>
+    </div>
+</a>
+
+        <a href="{{ route('cash-shifts.index') }}" class="item {{ request()->routeIs('cash-shifts.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="cash-outline"></ion-icon>
+                <strong>Shift Kasir</strong>
+            </div>
+        </a>
+
+    @else
+        {{-- Menu Khusus Crew Outlet --}}
+        <a href="{{ route('pos.create') }}" class="item {{ request()->routeIs('pos.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="cart-outline"></ion-icon>
+                <strong>Kasir POS</strong>
+            </div>
+        </a>
+
+        <a href="{{ route('transactions.index') }}" class="item {{ request()->routeIs('transactions.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="receipt-outline"></ion-icon>
+                <strong>Antrean</strong>
+            </div>
+        </a>
+
+        <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="cube-outline"></ion-icon>
+                <strong>Bahan</strong>
+            </div>
+        </a>
+
+        <a href="{{ route('stock-opnames.create') }}" class="item {{ request()->routeIs('stock-opnames.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="clipboard-outline"></ion-icon>
+                <strong>Stock Opname</strong>
+            </div>
+        </a>
+
+        <a href="{{ route('cash-shifts.index') }}" class="item {{ request()->routeIs('cash-shifts.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="cash-outline"></ion-icon>
+                <strong>Shift Kasir</strong>
+            </div>
+        </a>
+    @endif
+</div>
+<!-- * App Bottom Menu -->
+
 
     <script src="{{ asset('assets/js/lib/bootstrap.bundle.min.js') }}"></script>
     <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>

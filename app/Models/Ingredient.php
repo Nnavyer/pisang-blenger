@@ -26,4 +26,9 @@ class Ingredient extends Model
     {
         return $this->hasMany(StockOpname::class);
     }
+
+    public function stockMovements()
+    {
+    return $this->hasMany(StockMovement::class);
+    }
 }

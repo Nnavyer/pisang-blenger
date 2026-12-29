@@ -20,6 +20,9 @@
                 <a href="{{ route('stock-opnames.index') }}" class="btn btn-outline-secondary btn-sm">
                     <ion-icon name="time-outline"></ion-icon> Riwayat
                 </a>
+                <a href="{{ route('stock-movements.index') }}" class="btn btn-outline-success btn-sm">
+                <ion-icon name="swap-vertical-outline"></ion-icon> Riwayat Stok
+                </a>
                 @if (auth()->user()->isOwner())
                     <a href="{{ route('ingredients.create') }}" class="btn btn-primary btn-sm">
                         <ion-icon name="add-outline"></ion-icon> Tambah Bahan

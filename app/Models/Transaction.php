@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable([
     'invoice_code',
     'user_id',
+    'cash_shift_id',
     'cashier_name',
     'outlet_name',
     'channel_id',
@@ -16,12 +17,22 @@ use Illuminate\Database\Eloquent\Model;
     'total_hpp',
     'status',
     'notes',
+    'payment_status',
+    'snap_token',
+    'midtrans_transaction_id',
+    'payment_type',
+    'paid_at',
 ])]
 class Transaction extends Model
 {
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function cashShift()
+    {
+        return $this->belongsTo(CashShift::class);
     }
 
     public function channel()
@@ -38,4 +49,10 @@ class Transaction extends Model
     {
         return $this->hasMany(TransactionDetail::class);
     }
+    protected function casts(): array
+    {
+        return [
+        'paid_at' => 'datetime',
+    ];
+}
 }

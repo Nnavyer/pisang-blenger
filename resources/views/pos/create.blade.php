@@ -22,71 +22,74 @@
         @csrf
 
         <!-- 1. Detail Order: Kasir, Outlet, Channel & Metode Pembayaran -->
-        <div class="section-heading">
-            <h2 class="title">Detail Order</h2>
-            <a href="{{ route('transactions.index') }}" class="link">Lihat Antrean</a>
+
+@if($activeShift)
+    <div class="card mb-3">
+        <div class="card-body">
+            <h3 class="h6">Shift Kasir Aktif</h3>
+            <p class="mb-1">Kasir: <strong>{{ $activeShift->cashier_name }}</strong></p>
+            <p class="mb-1">Outlet: <strong>{{ $activeShift->outlet_name }}</strong></p>
+            <p class="mb-0 text-muted">
+                Dibuka: {{ $activeShift->opened_at->format('d/m/Y H:i') }}
+            </p>
         </div>
-        <div class="card">
-            <div class="card-body">
-                <div class="form-group basic">
-                    <div class="input-wrapper">
-                        <label class="label" for="cashier_name">Nama Kasir yang Melayani</label>
-                        <input type="text" class="form-control" name="cashier_name" id="cashier_name"
-                               value="{{ old('cashier_name', auth()->user()->name) }}"
-                               placeholder="Masukkan nama kasir..." required>
-                    </div>
-                </div>
+    </div>
 
-                <div class="form-group basic">
-                    <div class="input-wrapper">
-                        <label class="label" for="outlet_name">Outlet</label>
-                        <select class="form-control custom-select" name="outlet_name" id="outlet_name" required>
-                            <option value="" disabled {{ old('outlet_name') ? '' : 'selected' }}>-- Pilih Outlet --</option>
-                            @foreach($outlets as $outlet)
-                                <option value="{{ $outlet->name }}" {{ old('outlet_name') == $outlet->name ? 'selected' : '' }}>
-                                    {{ $outlet->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
+    <input type="hidden" name="cashier_name" value="{{ $activeShift->cashier_name }}">
+    <input type="hidden" name="outlet_name" value="{{ $activeShift->outlet_name }}">
 
-                <div class="form-group basic">
-                    <div class="input-wrapper">
-                        <label class="label" for="channel_id">Channel Penjualan</label>
-                        <select class="form-control custom-select" name="channel_id" id="channel_id" required>
-                            @foreach($channels as $channel)
-                                <option value="{{ $channel->id }}" {{ old('channel_id') == $channel->id ? 'selected' : '' }}>
-                                    {{ $channel->name }} ({{ strtoupper($channel->type) }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
+    <div class="section-heading">
+        <h2 class="title">Detail Order</h2>
+        <a href="{{ route('transactions.index') }}" class="link">Lihat Antrean</a>
+    </div>
 
-                <div class="form-group basic">
-                    <div class="input-wrapper">
-                        <label class="label" for="payment_method_id">Metode Pembayaran</label>
-                        <select class="form-control custom-select" name="payment_method_id" id="payment_method_id" required>
-                            @foreach($paymentMethods as $method)
-                                <option value="{{ $method->id }}" {{ old('payment_method_id') == $method->id ? 'selected' : '' }}>
-                                    {{ $method->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+    <div class="card">
+        <div class="card-body">
+            <div class="form-group basic">
+                <div class="input-wrapper">
+                    <label class="label" for="channel_id">Channel Penjualan</label>
+                    <select class="form-control custom-select" name="channel_id" id="channel_id" required>
+                        @foreach($channels as $channel)
+                            <option value="{{ $channel->id }}" {{ old('channel_id') == $channel->id ? 'selected' : '' }}>
+                                {{ $channel->name }} ({{ strtoupper($channel->type) }})
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
+            </div>
 
-                <div class="form-group basic">
-                    <div class="input-wrapper">
-                        <label class="label" for="notes">Catatan Pesanan (Opsional)</label>
-                        <input type="text" class="form-control" name="notes" id="notes"
-                               value="{{ old('notes') }}"
-                               placeholder="Contoh: Ekstra keju, pisah saus...">
-                    </div>
+            <div class="form-group basic">
+                <div class="input-wrapper">
+                    <label class="label" for="payment_method_id">Metode Pembayaran</label>
+                    <select class="form-control custom-select" name="payment_method_id" id="payment_method_id" required>
+                        @foreach($paymentMethods as $method)
+                            <option value="{{ $method->id }}" {{ old('payment_method_id') == $method->id ? 'selected' : '' }}>
+                                {{ $method->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group basic">
+                <div class="input-wrapper">
+                    <label class="label" for="notes">Catatan Pesanan (Opsional)</label>
+                    <input type="text" class="form-control" name="notes" id="notes"
+                           value="{{ old('notes') }}"
+                           placeholder="Contoh: Ekstra keju, pisah saus...">
                 </div>
             </div>
         </div>
+    </div>
+@else
+    <div class="alert alert-warning">
+        <strong>Shift kasir belum dibuka.</strong>
+        <p class="mb-2">Buka shift terlebih dahulu sebelum membuat transaksi.</p>
+        <a href="{{ route('cash-shifts.index') }}" class="btn btn-warning btn-sm">
+            Buka Shift Kasir
+        </a>
+    </div>
+@endif
 
         <!-- 2. Daftar Menu -->
         <div class="section-heading mt-3">
@@ -161,7 +164,8 @@
         </div>
 
         <div class="mt-3">
-            <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit" disabled>
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit"
+    {{ !$activeShift ? 'disabled' : 'disabled' }}>
                 Proses Pesanan & Potong Stok
             </button>
         </div>

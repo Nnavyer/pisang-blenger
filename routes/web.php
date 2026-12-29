@@ -8,8 +8,13 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ChannelPaymentController;
 use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\StockOpnameController;
+use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OutletController;
+use App\Http\Controllers\IngredientReportController;
+use App\Http\Controllers\CashShiftController;
+use App\Http\Controllers\MenuAnalysisController;
+use App\Http\Controllers\MidtransController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn() => redirect()->route('login'));
@@ -18,6 +23,9 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 });
+
+Route::post('/midtrans/notification', [MidtransController::class, 'notification'])
+    ->name('midtrans.notification');
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -37,6 +45,33 @@ Route::middleware('auth')->group(function () {
 
     // Stock Opname: Owner + Crew
     Route::resource('stock-opnames', StockOpnameController::class)->only(['index', 'create', 'store']);
+
+    // Riwayat Pergerakan Stok
+    Route::get('stock-movements', [StockMovementController::class, 'index'])
+        ->name('stock-movements.index');
+
+    // Laporan Bahan Baku
+    Route::get('/reports/ingredients', [IngredientReportController::class, 'index'])
+        ->name('reports.ingredients');
+
+    // Manajemen Shift Kasir
+    Route::get('/cash-shifts', [CashShiftController::class, 'index'])
+        ->name('cash-shifts.index');
+
+    Route::post('/cash-shifts', [CashShiftController::class, 'store'])
+        ->name('cash-shifts.store');
+
+    Route::get('/cash-shifts/{cashShift}', [CashShiftController::class, 'show'])
+        ->name('cash-shifts.show');
+
+    Route::post('/cash-shifts/{cashShift}/close', [CashShiftController::class, 'close'])
+        ->name('cash-shifts.close');
+
+    Route::get('/reports/menu-analysis', [MenuAnalysisController::class, 'index'])
+        ->name('reports.menu-analysis');
+
+    Route::get('/transactions/{transaction}/payment', [MidtransController::class, 'createSnap'])
+        ->name('midtrans.create');
 
     // Area khusus Owner (Admin)
     Route::middleware('role:owner')->group(function () {

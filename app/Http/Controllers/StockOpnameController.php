@@ -4,18 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Models\Ingredient;
 use App\Models\StockOpname;
+use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stock Opname harian: input stok fisik akhir shift -> hitung selisih
- * (stok fisik - stok sistem) -> sesuaikan stok sistem -> simpan riwayat.
+ * Stock Opname harian:
+ * input stok fisik -> hitung selisih -> sesuaikan stok sistem
+ * -> simpan riwayat Stock Opname dan Stock Movement.
  */
 class StockOpnameController extends Controller
 {
     private const MAX_STOCK = 99999999.99;
 
-    /** Riwayat opname (filter tanggal & bahan). */
+    /**
+     * Menampilkan riwayat Stock Opname.
+     * Filter berdasarkan tanggal dan bahan baku.
+     */
     public function index(Request $request)
     {
         $date = $request->input('date');
@@ -29,12 +34,21 @@ class StockOpnameController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $ingredients = Ingredient::orderBy('name')->get(['id', 'name']);
+        $ingredients = Ingredient::orderBy('name')
+            ->get(['id', 'name']);
 
-        return view('stock-opnames.index', compact('opnames', 'ingredients', 'date', 'ingredientId'));
+        return view('stock-opnames.index', compact(
+            'opnames',
+            'ingredients',
+            'date',
+            'ingredientId'
+        ));
     }
 
-    /** Form opname: satu baris per bahan baku. */
+    /**
+     * Menampilkan form Stock Opname.
+     * Satu baris untuk setiap bahan baku.
+     */
     public function create()
     {
         return view('stock-opnames.create', [
@@ -43,45 +57,83 @@ class StockOpnameController extends Controller
         ]);
     }
 
+    /**
+     * Menyimpan hasil Stock Opname.
+     * Jika ada selisih, stok sistem disesuaikan dan
+     * perubahan dicatat ke Stock Movement.
+     */
     public function store(Request $request)
     {
         $request->validate([
             'items' => ['required', 'array'],
-            'items.*.physical_stock' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_STOCK],
-            'items.*.note' => ['nullable', 'string', 'max:255'],
+            'items.*.physical_stock' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:' . self::MAX_STOCK,
+            ],
+            'items.*.note' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ], [], [
             'items.*.physical_stock' => 'stok fisik',
             'items.*.note' => 'catatan',
         ]);
 
-        // Hanya baris yang stok fisiknya diisi yang diproses (kosong = tidak dihitung).
+        // Hanya baris yang stok fisiknya diisi yang diproses.
         $filled = collect($request->input('items', []))
             ->mapWithKeys(fn ($item, $id) => [(int) $id => $item])
-            ->filter(fn ($item) => isset($item['physical_stock']) && $item['physical_stock'] !== '');
+            ->filter(fn ($item) =>
+                isset($item['physical_stock']) &&
+                $item['physical_stock'] !== ''
+            );
 
         if ($filled->isEmpty()) {
-            return back()->withInput()->withErrors(['items' => 'Isi stok fisik minimal untuk satu bahan baku.']);
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'items' => 'Isi stok fisik minimal untuk satu bahan baku.',
+                ]);
         }
 
-        // Pastikan semua bahan yang dikirim benar-benar ada (sebelum menulis apa pun).
-        $existing = Ingredient::whereIn('id', $filled->keys())->pluck('id');
+        // Memastikan semua bahan baku yang dikirim benar-benar tersedia.
+        $existing = Ingredient::whereIn('id', $filled->keys())
+            ->pluck('id');
+
         if ($existing->count() !== $filled->count()) {
-            return back()->withInput()->withErrors(['items' => 'Ada bahan baku yang tidak valid. Muat ulang halaman lalu coba lagi.']);
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'items' => 'Ada bahan baku yang tidak valid. Muat ulang halaman lalu coba lagi.',
+                ]);
         }
 
         $adjusted = 0;
 
-        DB::transaction(function () use ($filled, $request, &$adjusted) {
-            // Kunci baris bahan agar stok sistem yang dipakai adalah nilai terbaru di database.
-            $ingredients = Ingredient::whereIn('id', $filled->keys())->lockForUpdate()->get()->keyBy('id');
+        DB::transaction(function () use (
+            $filled,
+            $request,
+            &$adjusted
+        ) {
+            // Mengunci data bahan agar menggunakan stok sistem terbaru.
+            $ingredients = Ingredient::whereIn('id', $filled->keys())
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
             foreach ($filled as $id => $item) {
                 $ingredient = $ingredients[$id];
 
+                // Mengambil stok sistem dan stok fisik.
                 $system = round((float) $ingredient->stock, 2);
                 $physical = round((float) $item['physical_stock'], 2);
+
+                // Menghitung selisih stok.
                 $difference = round($physical - $system, 2);
 
+                // Menyimpan riwayat Stock Opname.
                 StockOpname::create([
                     'opname_date' => now('Asia/Jakarta')->toDateString(),
                     'user_id' => $request->user()->id,
@@ -92,18 +144,37 @@ class StockOpnameController extends Controller
                     'note' => $item['note'] ?? null,
                 ]);
 
-                // Sesuaikan stok sistem dengan hasil hitung fisik.
-                $ingredient->update(['stock' => $physical]);
+                // Menyesuaikan stok sistem dengan stok fisik.
+                $ingredient->update([
+                    'stock' => $physical,
+                ]);
 
+                // Mencatat pergerakan stok jika ada selisih.
                 if ($difference != 0.0) {
+                    StockMovement::create([
+                        'ingredient_id' => $ingredient->id,
+                        'user_id' => $request->user()->id,
+                        'type' => $difference > 0 ? 'masuk' : 'keluar',
+                        'quantity' => abs($difference),
+                        'stock_before' => $system,
+                        'stock_after' => $physical,
+                        'note' => 'Penyesuaian Stock Opname',
+                    ]);
+
                     $adjusted++;
                 }
             }
         });
 
+        // Membuat pesan hasil Stock Opname.
         $message = "Stock opname tersimpan untuk {$filled->count()} bahan";
-        $message .= $adjusted > 0 ? ", {$adjusted} di antaranya ada selisih dan stok sistem sudah disesuaikan." : '. Semua stok sesuai.';
 
-        return redirect()->route('stock-opnames.index')->with('success', $message);
+        $message .= $adjusted > 0
+            ? ", {$adjusted} di antaranya ada selisih dan stok sistem sudah disesuaikan."
+            : '. Semua stok sesuai.';
+
+        return redirect()
+            ->route('stock-opnames.index')
+            ->with('success', $message);
     }
 }
