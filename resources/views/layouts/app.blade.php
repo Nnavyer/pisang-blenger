@@ -95,6 +95,13 @@
             </div>
         </a>
 
+        <a href="{{ route('stock-transfers.index') }}" class="item {{ request()->routeIs('stock-transfers.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="send-outline"></ion-icon>
+                <strong>Kirim Stok</strong>
+            </div>
+        </a>
+
         <a href="{{ route('outlets.index') }}" class="item {{ request()->routeIs('outlets.*') ? 'active' : '' }}">
             <div class="col">
                 <ion-icon name="storefront-outline"></ion-icon>
@@ -109,24 +116,17 @@
             </div>
         </a>
 
-        <a href="{{ route('reports.index') }}" class="item {{ request()->routeIs('reports.index', 'reports.export.*') ? 'active' : '' }}">
-    <div class="col">
-        <ion-icon name="document-text-outline"></ion-icon>
-        <strong>Laporan</strong>
-    </div>
-</a>
-
-<a href="{{ route('reports.menu-analysis') }}" class="item {{ request()->routeIs('reports.menu-analysis') ? 'active' : '' }}">
-    <div class="col">
-        <ion-icon name="stats-chart-outline"></ion-icon>
-        <strong>Analisis Menu</strong>
-    </div>
-</a>
-
-        <a href="{{ route('cash-shifts.index') }}" class="item {{ request()->routeIs('cash-shifts.*') ? 'active' : '' }}">
+        {{-- <a href="{{ route('reports.menu-analysis') }}" class="item {{ request()->routeIs('reports.menu-analysis') ? 'active' : '' }}">
             <div class="col">
-                <ion-icon name="cash-outline"></ion-icon>
-                <strong>Shift Kasir</strong>
+                <ion-icon name="stats-chart-outline"></ion-icon>
+                <strong>Analisis Menu</strong>
+            </div>
+        </a> --}}
+
+        <a href="{{ route('reports.index') }}" class="item {{ request()->routeIs('reports.index', 'reports.export.*') ? 'active' : '' }}">
+            <div class="col">
+                <ion-icon name="document-text-outline"></ion-icon>
+                <strong>Laporan</strong>
             </div>
         </a>
 
@@ -146,10 +146,10 @@
             </div>
         </a>
 
-        <a href="{{ route('ingredients.index') }}" class="item {{ request()->routeIs('ingredients.*') ? 'active' : '' }}">
+        <a href="{{ route('stock-transfers.index') }}" class="item {{ request()->routeIs('stock-transfers.*') ? 'active' : '' }}">
             <div class="col">
-                <ion-icon name="cube-outline"></ion-icon>
-                <strong>Bahan</strong>
+                <ion-icon name="archive-outline"></ion-icon>
+                <strong>Terima Stok</strong>
             </div>
         </a>
 
@@ -169,7 +169,6 @@
     @endif
 </div>
 <!-- * App Bottom Menu -->
-
 
     <script src="{{ asset('assets/js/lib/bootstrap.bundle.min.js') }}"></script>
     <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>

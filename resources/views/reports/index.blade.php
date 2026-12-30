@@ -24,13 +24,32 @@
                     <label class="small text-muted">Sampai Tanggal</label>
                     <input type="date" name="end_date" class="form-control" value="{{ $endDate }}">
                 </div>
-                <div class="col-12">
+                <div class="col-6">
+                    <select name="outlet_id" class="form-control custom-select">
+                        <option value="">Semua Outlet</option>
+                        @foreach($outlets as $outlet)
+                            <option value="{{ $outlet->id }}" {{ request('outlet_id') == $outlet->id ? 'selected' : '' }}>
+                                {{ $outlet->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6">
                     <select name="channel_id" class="form-control custom-select">
                         <option value="">Semua Channel Penjualan</option>
                         @foreach($channels as $ch)
-                            <option value="{{ $ch->id }}" {{ request('channel_id') == $ch->id ? 'selected' : '' }}>{{ $ch->name }}</option>
+                            <option value="{{ $ch->id }}" {{ request('channel_id') == $ch->id ? 'selected' : '' }}>
+                                {{ $ch->name }}
+                            </option>
                         @endforeach
                     </select>
+                </div>
+                <div class="col-12">
+                    <input type="text"
+                           name="cashier"
+                           class="form-control"
+                           placeholder="Cari nama pegawai / kasir..."
+                           value="{{ $cashier ?? request('cashier') }}">
                 </div>
                 <div class="col-12">
                     <button type="submit" class="btn btn-primary btn-sm btn-block">Tampilkan Laporan</button>
@@ -72,36 +91,122 @@
         </div>
     </div>
 
-    <!-- Rekap Per Channel -->
+    <!-- Traffic Jam Ramai Outlet (Tabel) -->
     <div class="section-heading">
-        <h2 class="title">Rincian Per Channel</h2>
+        <h2 class="title mb-0">Traffic Jam Ramai Outlet</h2>
     </div>
     <div class="card mb-3">
         <div class="table-responsive">
-            <table class="table table-striped mb-0 small">
+            <table class="table table-striped mb-0 small align-middle">
                 <thead>
                     <tr>
-                        <th>Channel</th>
-                        <th>Order</th>
-                        <th>Omzet</th>
-                        <th>Profit</th>
+                        <th style="width: 24%;">Jam</th>
+                        <th style="width: 31%;">Grafik</th>
+                        <th class="text-center" style="width: 15%;">Order</th>
+                        <th class="text-end" style="width: 30%;">Omzet</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($byChannel as $channelName => $stat)
+                    @forelse($peakHours as $row)
+                        @php
+                            $percent = $maxOrderCount > 0 ? round(($row['count'] / $maxOrderCount) * 100) : 0;
+                            $isPeak = $row['count'] === $maxOrderCount && $maxOrderCount > 0;
+                        @endphp
                         <tr>
-                            <td><strong>{{ $channelName }}</strong></td>
-                            <td>{{ $stat['count'] }}</td>
-                            <td>Rp {{ number_format($stat['omzet'], 0, ',', '.') }}</td>
-                            <td class="text-success">Rp {{ number_format($stat['profit'], 0, ',', '.') }}</td>
+                            <td>
+                                <strong>{{ $row['hour'] }}</strong>
+                                @if($isPeak)
+                                    <span class="badge bg-warning text-dark ms-1">Ramai</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="progress" style="height: 8px; background-color: #ececec;">
+                                    <div class="progress-bar {{ $isPeak ? 'bg-warning' : 'bg-primary' }}"
+                                         role="progressbar"
+                                         style="width: {{ $percent }}%;"
+                                         aria-valuenow="{{ $percent }}"
+                                         aria-valuemin="0"
+                                         aria-valuemax="100"></div>
+                                </div>
+                            </td>
+                            <td class="text-center fw-bold">{{ $row['count'] }}</td>
+                            <td class="text-end">Rp {{ number_format($row['omzet'], 0, ',', '.') }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center text-muted">Belum ada data pada periode ini.</td></tr>
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">Belum ada data transaksi pada periode ini.</td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
+
+    @if(!request()->filled('outlet_id'))
+        <!-- Rekap Per Outlet -->
+        <div class="section-heading">
+            <h2 class="title">Rincian Per Outlet</h2>
+        </div>
+        <div class="card mb-3">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>Outlet</th>
+                            <th>Order</th>
+                            <th>Omzet</th>
+                            <th>Profit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($byOutlet as $outletName => $stat)
+                            <tr>
+                                <td><strong>{{ $outletName }}</strong></td>
+                                <td>{{ $stat['count'] }}</td>
+                                <td>Rp {{ number_format($stat['omzet'], 0, ',', '.') }}</td>
+                                <td class="text-success">Rp {{ number_format($stat['profit'], 0, ',', '.') }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="text-center text-muted">Belum ada data pada periode ini.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
+    @if(!request()->filled('channel_id'))
+        <!-- Rekap Per Channel -->
+        <div class="section-heading">
+            <h2 class="title">Rincian Per Channel</h2>
+        </div>
+        <div class="card mb-3">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>Channel</th>
+                            <th>Order</th>
+                            <th>Omzet</th>
+                            <th>Profit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($byChannel as $channelName => $stat)
+                            <tr>
+                                <td><strong>{{ $channelName }}</strong></td>
+                                <td>{{ $stat['count'] }}</td>
+                                <td>Rp {{ number_format($stat['omzet'], 0, ',', '.') }}</td>
+                                <td class="text-success">Rp {{ number_format($stat['profit'], 0, ',', '.') }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="text-center text-muted">Belum ada data pada periode ini.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
 
     <!-- Rincian Transaksi (dengan Nama Kasir & Outlet) -->
     <div class="section-heading">
@@ -128,9 +233,9 @@
                             </td>
                             <td>
                                 <strong>{{ $trx->cashier_name ?? $trx->user?->name ?? '-' }}</strong><br>
-                                <small class="text-muted">{{ $trx->outlet_name ?? '-' }}</small>
+                                <small class="text-muted">{{ $trx->outlet_name ?? $trx->user?->outlet?->name ?? $trx->user?->outlet_name ?? '-' }}</small>
                             </td>
-                            <td>{{ $trx->channel->name }}</td>
+                            <td>{{ $trx->channel?->name ?? '-' }}</td>
                             <td class="text-end">Rp {{ number_format($trx->total_amount, 0, ',', '.') }}</td>
                             <td class="text-end text-success">Rp {{ number_format($trx->total_amount - $trx->total_hpp, 0, ',', '.') }}</td>
                         </tr>

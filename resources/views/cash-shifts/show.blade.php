@@ -313,7 +313,7 @@
                 <div class="d-flex justify-content-between">
                     <strong>Selisih Kas</strong>
 
-                    <strong class="{{ $cashShift->difference < 0 ? 'text-danger' : ($cashShift->difference > 0 ? 'text-success' : 'text-primary') }}">
+                    <strong class="{{ $cashShift->difference < 0 ? 'text-danger' : ($cashShift->difference > 0 ? 'text-warning' : 'text-success') }}">
                         Rp {{ number_format($cashShift->difference, 0, ',', '.') }}
                     </strong>
                 </div>
@@ -324,11 +324,11 @@
                             Kas mengalami kekurangan.
                         </span>
                     @elseif($cashShift->difference > 0)
-                        <span class="text-success">
+                        <span class="text-warning">
                             Kas mengalami kelebihan.
                         </span>
                     @else
-                        <span class="text-primary">
+                        <span class="text-success">
                             Kas sesuai dengan perhitungan.
                         </span>
                     @endif

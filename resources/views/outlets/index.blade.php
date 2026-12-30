@@ -27,7 +27,7 @@
                 @csrf
                 <div class="form-group basic">
                     <label class="label">Nama Outlet</label>
-                    <input type="text" name="name" class="form-control" placeholder="Contoh: Outlet Alam Sutera" required>
+                    <input type="text" name="name" class="form-control" placeholder="Contoh: Outlet Kelapa Dua" required>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block mt-2">Simpan Outlet</button>
             </form>

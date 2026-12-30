@@ -49,6 +49,7 @@
                             <th>Nama</th>
                             <th>Email</th>
                             <th>Role</th>
+                            <th>Outlet</th>
                             <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
@@ -61,6 +62,13 @@
                                     <span class="badge {{ $user->role == 'owner' ? 'bg-primary' : 'bg-info' }}">
                                         {{ strtoupper($user->role) }}
                                     </span>
+                                </td>
+                                <td class="align-middle">
+                                    @if ($user->role === 'owner')
+                                        <span class="text-muted small">Semua Outlet</span>
+                                    @else
+                                        {{ $user->outlet?->name ?? $user->outlet_name ?? '-' }}
+                                    @endif
                                 </td>
                                 <td class="text-end align-middle">
                                     <a href="{{ route('users.edit', $user) }}" class="btn btn-warning btn-sm"
@@ -81,7 +89,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-center text-muted py-3">Data pengguna tidak ditemukan.</td>
+                                <td colspan="5" class="text-center text-muted py-3">Data pengguna tidak ditemukan.</td>
                             </tr>
                         @endforelse
                     </tbody>

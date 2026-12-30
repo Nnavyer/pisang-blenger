@@ -15,6 +15,7 @@ use App\Http\Controllers\IngredientReportController;
 use App\Http\Controllers\CashShiftController;
 use App\Http\Controllers\MenuAnalysisController;
 use App\Http\Controllers\MidtransController;
+use App\Http\Controllers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn() => redirect()->route('login'));
@@ -70,8 +71,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/menu-analysis', [MenuAnalysisController::class, 'index'])
         ->name('reports.menu-analysis');
 
+    // Pembayaran Midtrans
     Route::get('/transactions/{transaction}/payment', [MidtransController::class, 'createSnap'])
         ->name('midtrans.create');
+
+    Route::post('/midtrans/{transaction}/confirm-local', [MidtransController::class, 'confirmLocalPayment'])
+        ->name('midtrans.confirmLocal');
+
+    Route::get('/stock-transfers', [StockTransferController::class, 'index'])
+    ->name('stock-transfers.index');
+
+    Route::post('/stock-transfers/{stockTransfer}/receive', [StockTransferController::class, 'confirmReceive'])
+        ->name('stock-transfers.receive');
 
     // Area khusus Owner (Admin)
     Route::middleware('role:owner')->group(function () {
@@ -87,6 +98,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/payment-methods', [ChannelPaymentController::class, 'storePayment'])->name('payment-methods.store');
         Route::put('/payment-methods/{paymentMethod}', [ChannelPaymentController::class, 'updatePayment'])->name('payment-methods.update');
         Route::delete('/payment-methods/{paymentMethod}', [ChannelPaymentController::class, 'destroyPayment'])->name('payment-methods.destroy');
+
+        Route::get('/stock-transfers/create', [StockTransferController::class, 'create'])
+            ->name('stock-transfers.create');
+
+        Route::post('/stock-transfers', [StockTransferController::class, 'store'])
+            ->name('stock-transfers.store');
+            
+        Route::patch('/stock-transfers/{stockTransfer}/cancel', [StockTransferController::class, 'cancel'])
+            ->name('stock-transfers.cancel');
 
         // Master Menu
         Route::resource('menus', MenuController::class)

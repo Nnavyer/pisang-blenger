@@ -14,9 +14,11 @@
         <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
             <h3 class="mb-0">Stok Bahan Baku</h3>
             <div>
+                @if(!auth()->user()->isOwner())
                 <a href="{{ route('stock-opnames.create') }}" class="btn btn-outline-primary btn-sm">
                     <ion-icon name="clipboard-outline"></ion-icon> Stock Opname
                 </a>
+                @endif
                 <a href="{{ route('stock-opnames.index') }}" class="btn btn-outline-secondary btn-sm">
                     <ion-icon name="time-outline"></ion-icon> Riwayat
                 </a>

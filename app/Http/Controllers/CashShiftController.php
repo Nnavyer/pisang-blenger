@@ -38,11 +38,9 @@ class CashShiftController extends Controller
     {
         $request->validate([
             'opening_cash' => 'required|numeric|min:0',
-            'cashier_name' => 'required|string|max:100',
-            'outlet_name' => 'required|string|max:100',
         ]);
 
-        $user = auth()->user();
+        $user = auth()->user()->loadMissing('outlet');
 
         $existingShift = CashShift::where('user_id', $user->id)
             ->where('status', 'open')
@@ -54,8 +52,8 @@ class CashShiftController extends Controller
 
         CashShift::create([
             'user_id' => $user->id,
-            'cashier_name' => $request->cashier_name,
-            'outlet_name' => $request->outlet_name,
+            'cashier_name' => $user->name,
+            'outlet_name' => $user->outlet?->name ?? $user->outlet_name ?? 'Outlet Utama',
             'opening_cash' => $request->opening_cash,
             'status' => 'open',
             'opened_at' => now(),

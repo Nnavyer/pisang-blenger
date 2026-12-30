@@ -49,6 +49,7 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Debit'],
             ['name' => 'Transfer'],
             ['name' => 'App Merchant'],
+            ['name' => 'Pembayaran Lainnya'],
         ];
         foreach ($paymentMethods as $pm) {
             PaymentMethod::create($pm);

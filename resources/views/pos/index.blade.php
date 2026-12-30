@@ -11,7 +11,7 @@
 
 @section('content')
 <div class="section mb-5 pb-4">
-    
+
 {{-- 
     <a href="{{ route('pos.create') }}" class="btn btn-primary btn-block mb-2">
         + Input Pesanan Kasir Baru
@@ -75,6 +75,10 @@
     <!-- Daftar Transaksi -->
     <div class="transactions">
         @forelse($transactions as $trx)
+            @php
+                $isMidtrans = strtolower(trim($trx->paymentMethod?->name ?? '')) === 'pembayaran lainnya';
+                $canCancel = !($isMidtrans && $trx->payment_status === 'paid');
+            @endphp
             <div class="card mb-2">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start">
@@ -87,13 +91,19 @@
                                 Kasir: <strong>{{ $trx->cashier_name ?? $trx->user?->name ?? '-' }}</strong> • {{ $trx->outlet_name ?? '-' }}
                             </div>
                         </div>
-                        <div>
+                        <div class="text-end d-flex flex-column align-items-end gap-1">
                             @if($trx->status === 'diproses')
                                 <span class="badge bg-warning text-dark">Diproses</span>
                             @elseif($trx->status === 'selesai')
                                 <span class="badge bg-success">Selesai</span>
                             @else
                                 <span class="badge bg-danger">Dibatalkan</span>
+                            @endif
+
+                            @if($trx->payment_status === 'paid')
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Lunas</span>
+                            @elseif($trx->payment_status === 'pending')
+                                <span class="badge bg-secondary">Menunggu Bayar</span>
                             @endif
                         </div>
                     </div>
@@ -123,19 +133,33 @@
                             <a href="{{ route('transactions.receipt', $trx) }}" target="_blank" class="btn btn-sm btn-outline-primary">
                                 <ion-icon name="print-outline"></ion-icon> Struk
                             </a>
+
                             @if($trx->status === 'diproses')
-                                <form action="{{ route('transactions.updateStatus', $trx) }}" method="POST">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="status" value="selesai">
-                                    <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Tandai pesanan ini selesai?')">Selesai</button>
-                                </form>
-                                <form action="{{ route('transactions.updateStatus', $trx) }}" method="POST">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="status" value="dibatalkan">
-                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Batalkan pesanan? Stok akan dikembalikan.')">Batalkan</button>
-                                </form>
+                                @if($trx->payment_status === 'pending' && $isMidtrans)
+                                    <a href="{{ route('midtrans.create', $trx) }}" class="btn btn-sm btn-primary">
+                                        Bayar
+                                    </a>
+                                @endif
+
+                                @if($trx->payment_status === 'paid')
+                                    <form action="{{ route('transactions.updateStatus', $trx) }}" method="POST"
+                                          onsubmit="if(!confirm('Tandai pesanan ini selesai?')) return false; this.querySelector('button').disabled = true;">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="selesai">
+                                        <button type="submit" class="btn btn-sm btn-success">Selesai</button>
+                                    </form>
+                                @endif
+
+                                @if($canCancel)
+                                    <form action="{{ route('transactions.updateStatus', $trx) }}" method="POST"
+                                          onsubmit="if(!confirm('Batalkan pesanan? Stok akan dikembalikan.')) return false; this.querySelector('button').disabled = true;">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="dibatalkan">
+                                        <button type="submit" class="btn btn-sm btn-danger">Batalkan</button>
+                                    </form>
+                                @endif
                             @endif
                         </div>
                     </div>

@@ -55,8 +55,9 @@
                         <label>Nama Kasir</label>
                         <input type="text"
                                name="cashier_name"
-                               class="form-control"
-                               value="{{ old('cashier_name', auth()->user()->name) }}"
+                               class="form-control bg-light"
+                               value="{{ auth()->user()->name }}"
+                               readonly
                                required>
                     </div>
 
@@ -64,8 +65,9 @@
                         <label>Outlet</label>
                         <input type="text"
                                name="outlet_name"
-                               class="form-control"
-                               value="{{ old('outlet_name', 'Outlet Utama') }}"
+                               class="form-control bg-light"
+                               value="{{ auth()->user()->outlet?->name ?? auth()->user()->outlet_name ?? 'Outlet Utama' }}"
+                               readonly
                                required>
                     </div>
 

@@ -39,9 +39,21 @@
 
                 <div class="form-group basic">
                     <label class="label">Peran (Hak Akses)</label>
-                    <select name="role" class="form-select" required>
+                    <select name="role" id="role-select" class="form-select" required>
                         <option value="crew" {{ old('role', $user->role) == 'crew' ? 'selected' : '' }}>Crew Outlet (Kasir & Stok)</option>
                         <option value="owner" {{ old('role', $user->role) == 'owner' ? 'selected' : '' }}>Owner (Akses Penuh)</option>
+                    </select>
+                </div>
+
+                <div class="form-group basic" id="outlet-group">
+                    <label class="label">Outlet</label>
+                    <select name="outlet_id" id="outlet-select" class="form-select">
+                        <option value="">-- Pilih Outlet --</option>
+                        @foreach($outlets as $outlet)
+                            <option value="{{ $outlet->id }}" {{ old('outlet_id', $user->outlet_id) == $outlet->id ? 'selected' : '' }}>
+                                {{ $outlet->name }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -63,3 +75,23 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    const roleSelect = document.getElementById('role-select');
+    const outletGroup = document.getElementById('outlet-group');
+    const outletSelect = document.getElementById('outlet-select');
+
+    function toggleOutletField() {
+        const isCrew = roleSelect.value === 'crew';
+        outletGroup.style.display = isCrew ? '' : 'none';
+        outletSelect.required = isCrew;
+        if (!isCrew) {
+            outletSelect.value = '';
+        }
+    }
+
+    roleSelect.addEventListener('change', toggleOutletField);
+    toggleOutletField();
+</script>
+@endpush

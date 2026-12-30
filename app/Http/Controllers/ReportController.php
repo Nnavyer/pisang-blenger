@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Channel;
+use App\Models\Outlet;
 use App\Models\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -21,11 +22,13 @@ class ReportController extends Controller
             now()->toDateString()
         );
 
+        $cashier = trim($request->input('cashier', ''));
+
         // Hanya transaksi yang selesai dan sudah dibayar
         $query = Transaction::with([
                 'channel',
                 'paymentMethod',
-                'user'
+                'user.outlet'
             ])
             ->where('status', 'selesai')
             ->where('payment_status', 'paid')
@@ -34,6 +37,18 @@ class ReportController extends Controller
 
         if ($request->filled('channel_id')) {
             $query->where('channel_id', $request->channel_id);
+        }
+
+        if ($request->filled('outlet_id')) {
+            $query->whereHas('user', function ($q) use ($request) {
+                $q->where('outlet_id', $request->outlet_id);
+            });
+        }
+
+        if ($cashier !== '') {
+            $query->whereHas('user', function ($q) use ($cashier) {
+                $q->where('name', 'like', "%{$cashier}%");
+            });
         }
 
         $transactions = $query->latest()->get();
@@ -45,14 +60,46 @@ class ReportController extends Controller
         $byChannel = $transactions
             ->groupBy(fn ($t) => $t->channel?->name ?? 'Tidak diketahui')
             ->map(function ($group) {
+                $omzet = $group->sum('total_amount');
+                $hpp = $group->sum('total_hpp');
+
                 return [
                     'count' => $group->count(),
-                    'omzet' => $group->sum('total_amount'),
-                    'hpp' => $group->sum('total_hpp'),
-                    'profit' => $group->sum('total_amount')
-                        - $group->sum('total_hpp'),
+                    'omzet' => $omzet,
+                    'hpp' => $hpp,
+                    'profit' => $omzet - $hpp,
                 ];
             });
+
+        $byOutlet = $transactions
+            ->groupBy(fn ($t) => $t->user?->outlet?->name ?? $t->user?->outlet_name ?? 'Outlet Utama')
+            ->map(function ($group) {
+                $omzet = $group->sum('total_amount');
+                $hpp = $group->sum('total_hpp');
+
+                return [
+                    'count' => $group->count(),
+                    'omzet' => $omzet,
+                    'hpp' => $hpp,
+                    'profit' => $omzet - $hpp,
+                ];
+            });
+
+        // Traffic Jam Ramai Outlet
+        $peakHours = $transactions
+            ->groupBy(fn ($t) => $t->created_at->format('H'))
+            ->sortKeys()
+            ->map(function ($group, $hour) {
+                return [
+                    'hour' => $hour . ':00',
+                    'count' => $group->count(),
+                    'omzet' => $group->sum('total_amount'),
+                ];
+            });
+
+        $hours = $peakHours->pluck('hour')->values()->all();
+        $orderCounts = $peakHours->pluck('count')->values()->all();
+        $maxOrderCount = max($orderCounts ?: [1]);
 
         return compact(
             'transactions',
@@ -60,8 +107,14 @@ class ReportController extends Controller
             'totalHpp',
             'totalProfit',
             'byChannel',
+            'byOutlet',
+            'peakHours',
+            'hours',
+            'orderCounts',
+            'maxOrderCount',
             'startDate',
-            'endDate'
+            'endDate',
+            'cashier'
         );
     }
 
@@ -73,6 +126,7 @@ class ReportController extends Controller
 
         $data = $this->getFilteredData($request);
         $data['channels'] = Channel::where('is_active', true)->get();
+        $data['outlets'] = Outlet::where('is_active', true)->orderBy('name')->get();
 
         return view('reports.index', $data);
     }
@@ -93,6 +147,7 @@ class ReportController extends Controller
             fputcsv($handle, [
                 'Kode Invoice',
                 'Waktu',
+                'Outlet',
                 'Channel',
                 'Metode Bayar',
                 'Kasir',
@@ -105,6 +160,7 @@ class ReportController extends Controller
                 fputcsv($handle, [
                     $trx->invoice_code,
                     $trx->created_at->format('Y-m-d H:i:s'),
+                    $trx->user?->outlet?->name ?? $trx->user?->outlet_name ?? 'Outlet Utama',
                     $trx->channel?->name ?? '-',
                     $trx->paymentMethod?->name ?? '-',
                     $trx->user?->name ?? '-',
@@ -122,10 +178,23 @@ class ReportController extends Controller
                 '',
                 '',
                 '',
+                '',
                 $data['totalOmzet'],
                 $data['totalHpp'],
                 $data['totalProfit']
             ]);
+
+            fputcsv($handle, []);
+            fputcsv($handle, ['TRAFFIC JAM RAMAI OUTLET']);
+            fputcsv($handle, ['Jam', 'Jumlah Order', 'Omzet (Rp)']);
+
+            foreach ($data['peakHours'] as $row) {
+                fputcsv($handle, [
+                    $row['hour'],
+                    $row['count'],
+                    $row['omzet'],
+                ]);
+            }
 
             fclose($handle);
         }, $filename, [

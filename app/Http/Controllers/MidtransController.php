@@ -37,11 +37,11 @@ class MidtransController extends Controller
 
         $transaction->load('paymentMethod');
 
-        // Memastikan metode pembayaran adalah Midtrans
-        if (strtolower($transaction->paymentMethod?->name ?? '') !== 'midtrans') {
+        // Memastikan metode pembayaran adalah Pembayaran Lainnya
+        if (strtolower(trim($transaction->paymentMethod?->name ?? '')) !== 'pembayaran lainnya') {
             return back()->with(
                 'error',
-                'Transaksi ini tidak menggunakan pembayaran Midtrans.'
+                'Transaksi ini tidak menggunakan pembayaran Midtrans (Pembayaran Lainnya).'
             );
         }
 
@@ -74,6 +74,9 @@ class MidtransController extends Controller
                 'customer_details' => [
                     'first_name' => $transaction->cashier_name,
                 ],
+                'callbacks' => [
+                    'finish' => route('transactions.index'),
+                ],
             ];
 
             $snapToken = Snap::getSnapToken($params);
@@ -91,6 +94,41 @@ class MidtransController extends Controller
                 'Gagal menghubungkan pembayaran ke Midtrans. Silakan coba lagi.'
             );
         }
+    }
+
+    /**
+     * Konfirmasi pembayaran lokal (hanya untuk testing di localhost tanpa ngrok).
+     */
+    public function confirmLocalPayment(Request $request, Transaction $transaction)
+    {
+        abort_unless(app()->environment('local'), 403);
+
+        $user = auth()->user();
+        if (
+            !$user->isOwner() &&
+            (int) $transaction->user_id !== (int) $user->id
+        ) {
+            abort(403, 'Kamu tidak memiliki akses ke transaksi ini.');
+        }
+
+        if (
+            $transaction->payment_status === 'pending' &&
+            $transaction->status === 'diproses'
+        ) {
+            $transaction->update([
+                'payment_status' => 'paid',
+                'payment_type' => $request->input('payment_type') ?: null,
+                'midtrans_transaction_id' => $request->input('transaction_id') ?: null,
+                'paid_at' => $transaction->paid_at ?? now(),
+            ]);
+        }
+
+        return redirect()
+            ->route('transactions.index')
+            ->with(
+                'success',
+                "Pembayaran {$transaction->invoice_code} berhasil dikonfirmasi (mode lokal)."
+            );
     }
 
     /**
@@ -129,7 +167,7 @@ class MidtransController extends Controller
 
         $transaction->load('paymentMethod');
 
-        if (strtolower($transaction->paymentMethod?->name ?? '') !== 'midtrans') {
+        if (strtolower(trim($transaction->paymentMethod?->name ?? '')) !== 'pembayaran lainnya') {
             return response()->json([
                 'message' => 'Invalid payment method',
             ], 422);
@@ -163,7 +201,6 @@ class MidtransController extends Controller
         }
 
         DB::transaction(function () use ($transaction, $payload) {
-
             $locked = Transaction::whereKey($transaction->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -229,17 +266,14 @@ class MidtransController extends Controller
 
             // Pengembalian stok hanya dilakukan sekali
             if ($locked->status === 'diproses') {
-
                 $locked->load('details.menu.ingredients');
 
                 foreach ($locked->details as $detail) {
-
                     if (!$detail->menu) {
                         continue;
                     }
 
                     foreach ($detail->menu->ingredients as $ingredient) {
-
                         $restoreQuantity =
                             (float) $detail->qty *
                             (float) $ingredient->pivot->quantity_needed;

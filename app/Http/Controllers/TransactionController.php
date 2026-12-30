@@ -139,7 +139,7 @@ class TransactionController extends Controller
                 $request->payment_method_id
             );
 
-            $isMidtrans = strtolower(trim($paymentMethod->name)) === 'midtrans';
+            $isMidtrans = strtolower(trim($paymentMethod->name)) === 'pembayaran lainnya';
 
             $transaction = DB::transaction(function () use (
                 $request,
@@ -235,7 +235,7 @@ class TransactionController extends Controller
                 return $transaction;
             });
 
-            // Jika menggunakan Midtrans, arahkan ke halaman pembayaran
+            // Jika menggunakan Pembayaran Lainnya (Midtrans), arahkan ke halaman pembayaran
             if ($isMidtrans) {
                 return redirect()->route('midtrans.create', $transaction);
             }
@@ -246,7 +246,6 @@ class TransactionController extends Controller
                     'success',
                     'Pesanan berhasil dibuat! Stok bahan baku otomatis terpotong.'
                 );
-
         } catch (\Exception $e) {
             return back()
                 ->withInput()
@@ -261,57 +260,64 @@ class TransactionController extends Controller
             'status' => 'required|in:selesai,dibatalkan',
         ]);
 
-        $result = DB::transaction(function () use ($request, $transaction) {
-
+        $error = DB::transaction(function () use ($request, $transaction) {
             $lockedTransaction = Transaction::whereKey($transaction->id)
+                ->with('paymentMethod')
                 ->lockForUpdate()
                 ->firstOrFail();
 
             if ($lockedTransaction->status !== 'diproses') {
-                return false;
+                return 'Pesanan yang sudah selesai atau dibatalkan tidak bisa diubah lagi.';
             }
 
-            // Transaksi Midtrans harus sudah dibayar sebelum diselesaikan
+            $isMidtrans = strtolower(trim($lockedTransaction->paymentMethod?->name ?? '')) === 'pembayaran lainnya';
+
+            // Transaksi Pembayaran Lainnya (Midtrans) harus sudah dibayar sebelum diselesaikan
             if (
                 $request->status === 'selesai' &&
                 $lockedTransaction->payment_status !== 'paid'
             ) {
-                return false;
+                return 'Pesanan belum bisa diselesaikan karena pembayaran belum lunas.';
             }
 
-            // Transaksi yang belum dibayar tidak boleh dibatalkan lewat antrean
+            // Transaksi Pembayaran Lainnya (Midtrans) yang sudah lunas tidak boleh dibatalkan lewat antrean
             if (
                 $request->status === 'dibatalkan' &&
-                $lockedTransaction->payment_status === 'pending'
+                $isMidtrans &&
+                $lockedTransaction->payment_status === 'paid'
             ) {
-                return false;
+                return 'Pesanan Pembayaran Lainnya yang sudah lunas tidak dapat dibatalkan lewat antrean.';
             }
+
+            $updateData = ['status' => $request->status];
 
             // Mengembalikan stok jika transaksi dibatalkan
             if ($request->status === 'dibatalkan') {
                 $lockedTransaction->load('details.menu.ingredients');
 
                 foreach ($lockedTransaction->details as $detail) {
+                    if (!$detail->menu) {
+                        continue;
+                    }
+
                     foreach ($detail->menu->ingredients as $ingredient) {
                         $returned = $ingredient->pivot->quantity_needed * $detail->qty;
-
                         $ingredient->increment('stock', $returned);
                     }
                 }
+
+                if ($lockedTransaction->payment_status === 'pending') {
+                    $updateData['payment_status'] = 'cancelled';
+                }
             }
 
-            $lockedTransaction->update([
-                'status' => $request->status,
-            ]);
+            $lockedTransaction->update($updateData);
 
-            return true;
+            return null;
         });
 
-        if (!$result) {
-            return back()->with(
-                'error',
-                'Status pembayaran atau pesanan belum memenuhi syarat untuk perubahan ini.'
-            );
+        if ($error) {
+            return back()->with('error', $error);
         }
 
         $msg = $request->status === 'selesai'

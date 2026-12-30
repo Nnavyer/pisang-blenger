@@ -27,6 +27,15 @@
                class="btn btn-outline-secondary btn-block mt-2">
                 Kembali ke Antrean
             </a>
+
+            <form id="local-confirm-form"
+                  action="{{ route('midtrans.confirmLocal', $transaction) }}"
+                  method="POST"
+                  class="d-none">
+                @csrf
+                <input type="hidden" name="payment_type" id="local-payment-type">
+                <input type="hidden" name="transaction_id" id="local-transaction-id">
+            </form>
         </div>
     </div>
 </div>
@@ -41,8 +50,14 @@
 <script>
     document.getElementById('pay-button').addEventListener('click', function () {
         snap.pay(@json($transaction->snap_token), {
-            onSuccess: function () {
-                window.location.href = "{{ route('transactions.index') }}";
+            onSuccess: function (result) {
+                @if(app()->environment('local'))
+                    document.getElementById('local-payment-type').value = result.payment_type || '';
+                    document.getElementById('local-transaction-id').value = result.transaction_id || '';
+                    document.getElementById('local-confirm-form').submit();
+                @else
+                    window.location.href = "{{ route('transactions.index') }}";
+                @endif
             },
             onPending: function () {
                 window.location.href = "{{ route('transactions.index') }}";

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Outlet;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,8 @@ class UserController extends Controller
         $search = $request->input('search');
         $role = $request->input('role');
 
-        $users = User::when($search, function ($q) use ($search) {
+        $users = User::with('outlet')
+            ->when($search, function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%");
             })
@@ -31,7 +33,9 @@ class UserController extends Controller
 
     public function create()
     {
-        return view('users.create');
+        $outlets = Outlet::where('is_active', true)->orderBy('name')->get();
+
+        return view('users.create', compact('outlets'));
     }
 
     public function store(Request $request)
@@ -40,13 +44,22 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
             'role' => ['required', Rule::in(['owner', 'crew'])],
+            'outlet_id' => ['required_if:role,crew', 'nullable', 'exists:outlets,id'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ], [
+            'outlet_id.required_if' => 'Outlet wajib dipilih untuk akun Crew.',
         ]);
+
+        $outlet = !empty($validated['outlet_id'])
+            ? Outlet::find($validated['outlet_id'])
+            : null;
 
         User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'role' => $validated['role'],
+            'outlet_id' => $outlet?->id,
+            'outlet_name' => $outlet?->name ?? 'Outlet Utama',
             'password' => Hash::make($validated['password']),
         ]);
 
@@ -55,7 +68,9 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        return view('users.edit', compact('user'));
+        $outlets = Outlet::where('is_active', true)->orderBy('name')->get();
+
+        return view('users.edit', compact('user', 'outlets'));
     }
 
     public function update(Request $request, User $user)
@@ -64,13 +79,22 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::in(['owner', 'crew'])],
+            'outlet_id' => ['required_if:role,crew', 'nullable', 'exists:outlets,id'],
             'password' => ['nullable', 'string', 'min:6', 'confirmed'],
+        ], [
+            'outlet_id.required_if' => 'Outlet wajib dipilih untuk akun Crew.',
         ]);
+
+        $outlet = !empty($validated['outlet_id'])
+            ? Outlet::find($validated['outlet_id'])
+            : null;
 
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
             'role' => $validated['role'],
+            'outlet_id' => $outlet?->id,
+            'outlet_name' => $outlet?->name ?? 'Outlet Utama',
         ];
 
         if (!empty($validated['password'])) {
